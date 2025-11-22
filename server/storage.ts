@@ -1,38 +1,139 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
+import {
+  type ChatMessage,
+  type InsertChatMessage,
+  type Quiz,
+  type InsertQuiz,
+  type QuizQuestion,
+  type InsertQuizQuestion,
+  type FlashcardDeck,
+  type InsertFlashcardDeck,
+  type Flashcard,
+  type InsertFlashcard,
+  type Summary,
+  type InsertSummary,
+  chatMessages,
+  quizzes,
+  quizQuestions,
+  flashcardDecks,
+  flashcards,
+  summaries,
+} from "@shared/schema";
+import { drizzle } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import { desc, eq, count } from "drizzle-orm";
 
-// modify the interface with any CRUD methods
-// you might need
+const { Pool } = pg;
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const db = drizzle(pool);
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  getChatMessages(limit?: number): Promise<ChatMessage[]>;
+  
+  createQuiz(quiz: InsertQuiz): Promise<Quiz>;
+  createQuizQuestion(question: InsertQuizQuestion): Promise<QuizQuestion>;
+  getQuiz(id: string): Promise<Quiz | undefined>;
+  getQuizQuestions(quizId: string): Promise<QuizQuestion[]>;
+  getAllQuizzes(): Promise<Quiz[]>;
+  getQuizCount(): Promise<number>;
+  
+  createFlashcardDeck(deck: InsertFlashcardDeck): Promise<FlashcardDeck>;
+  createFlashcard(flashcard: InsertFlashcard): Promise<Flashcard>;
+  getFlashcardDeck(id: string): Promise<FlashcardDeck | undefined>;
+  getFlashcards(deckId: string): Promise<Flashcard[]>;
+  getAllFlashcardDecks(): Promise<FlashcardDeck[]>;
+  getTotalFlashcardCount(): Promise<number>;
+  
+  createSummary(summary: InsertSummary): Promise<Summary>;
+  getAllSummaries(): Promise<Summary[]>;
+  getSummaryCount(): Promise<number>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DbStorage implements IStorage {
+  async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {
+    const [message] = await db.insert(chatMessages).values(insertMessage).returning();
+    return message;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getChatMessages(limit = 50): Promise<ChatMessage[]> {
+    const messages = await db.select().from(chatMessages).orderBy(chatMessages.timestamp).limit(limit);
+    return messages;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createQuiz(insertQuiz: InsertQuiz): Promise<Quiz> {
+    const [quiz] = await db.insert(quizzes).values(insertQuiz).returning();
+    return quiz;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createQuizQuestion(insertQuestion: InsertQuizQuestion): Promise<QuizQuestion> {
+    const [question] = await db.insert(quizQuestions).values(insertQuestion).returning();
+    return question;
+  }
+
+  async getQuiz(id: string): Promise<Quiz | undefined> {
+    const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, id));
+    return quiz;
+  }
+
+  async getQuizQuestions(quizId: string): Promise<QuizQuestion[]> {
+    const questions = await db.select().from(quizQuestions).where(eq(quizQuestions.quizId, quizId));
+    return questions;
+  }
+
+  async getAllQuizzes(): Promise<Quiz[]> {
+    const allQuizzes = await db.select().from(quizzes).orderBy(desc(quizzes.createdAt));
+    return allQuizzes;
+  }
+
+  async createFlashcardDeck(insertDeck: InsertFlashcardDeck): Promise<FlashcardDeck> {
+    const [deck] = await db.insert(flashcardDecks).values(insertDeck).returning();
+    return deck;
+  }
+
+  async createFlashcard(insertFlashcard: InsertFlashcard): Promise<Flashcard> {
+    const [flashcard] = await db.insert(flashcards).values(insertFlashcard).returning();
+    return flashcard;
+  }
+
+  async getFlashcardDeck(id: string): Promise<FlashcardDeck | undefined> {
+    const [deck] = await db.select().from(flashcardDecks).where(eq(flashcardDecks.id, id));
+    return deck;
+  }
+
+  async getFlashcards(deckId: string): Promise<Flashcard[]> {
+    const cards = await db.select().from(flashcards).where(eq(flashcards.deckId, deckId));
+    return cards;
+  }
+
+  async getAllFlashcardDecks(): Promise<FlashcardDeck[]> {
+    const decks = await db.select().from(flashcardDecks).orderBy(desc(flashcardDecks.createdAt));
+    return decks;
+  }
+
+  async createSummary(insertSummary: InsertSummary): Promise<Summary> {
+    const [summary] = await db.insert(summaries).values(insertSummary).returning();
+    return summary;
+  }
+
+  async getAllSummaries(): Promise<Summary[]> {
+    const allSummaries = await db.select().from(summaries).orderBy(desc(summaries.createdAt));
+    return allSummaries;
+  }
+
+  async getQuizCount(): Promise<number> {
+    const result = await db.select({ count: count() }).from(quizzes);
+    return result[0]?.count || 0;
+  }
+
+  async getTotalFlashcardCount(): Promise<number> {
+    const result = await db.select({ count: count() }).from(flashcards);
+    return result[0]?.count || 0;
+  }
+
+  async getSummaryCount(): Promise<number> {
+    const result = await db.select({ count: count() }).from(summaries);
+    return result[0]?.count || 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DbStorage();

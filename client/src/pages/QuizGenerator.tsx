@@ -23,40 +23,56 @@ export default function QuizGenerator() {
   const [showResult, setShowResult] = useState(false);
   const [score, setScore] = useState(0);
   
-  const mockQuestions: Question[] = [
-    {
-      question: "What is the capital of France?",
-      options: ["London", "Berlin", "Paris", "Madrid"],
-      correctAnswer: 2,
-    },
-    {
-      question: "Which planet is known as the Red Planet?",
-      options: ["Venus", "Mars", "Jupiter", "Saturn"],
-      correctAnswer: 1,
-    },
-    {
-      question: "What is 2 + 2?",
-      options: ["3", "4", "5", "6"],
-      correctAnswer: 1,
-    },
-  ];
 
-  const handleGenerate = () => {
-    console.log("Generate quiz:", topic, numQuestions);
-    setQuizStarted(true);
-    setCurrentQuestion(0);
-    setScore(0);
-    setShowResult(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [questions, setQuestions] = useState<Question[]>([]);
+
+  const handleGenerate = async () => {
+    if (!topic.trim()) return;
+    
+    setIsGenerating(true);
+    try {
+      const response = await fetch("/api/quiz/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          topic, 
+          numQuestions: parseInt(numQuestions) 
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate quiz");
+      }
+
+      const data = await response.json();
+      const generatedQuestions: Question[] = data.questions.map((q: any) => ({
+        question: q.question,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+      }));
+
+      setQuestions(generatedQuestions);
+      setQuizStarted(true);
+      setCurrentQuestion(0);
+      setScore(0);
+      setShowResult(false);
+    } catch (error) {
+      console.error("Error generating quiz:", error);
+      alert("Failed to generate quiz. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleAnswer = (index: number) => {
     setSelectedAnswer(index);
-    if (index === mockQuestions[currentQuestion].correctAnswer) {
+    if (index === questions[currentQuestion].correctAnswer) {
       setScore(score + 1);
     }
     
     setTimeout(() => {
-      if (currentQuestion < mockQuestions.length - 1) {
+      if (currentQuestion < questions.length - 1) {
         setCurrentQuestion(currentQuestion + 1);
         setSelectedAnswer(null);
       } else {
@@ -78,7 +94,7 @@ export default function QuizGenerator() {
         <div className="max-w-2xl mx-auto px-6 py-8">
           <Card className="p-8 text-center">
             <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-              {score >= mockQuestions.length * 0.7 ? (
+              {score >= questions.length * 0.7 ? (
                 <CheckCircle2 className="h-10 w-10 text-green-500" />
               ) : (
                 <XCircle className="h-10 w-10 text-orange-500" />
@@ -87,7 +103,7 @@ export default function QuizGenerator() {
             <h2 className="text-3xl font-bold mb-2">Quiz Complete!</h2>
             <p className="text-muted-foreground mb-6">Here's how you did:</p>
             <div className="text-5xl font-bold text-primary mb-8" data-testid="text-score">
-              {score}/{mockQuestions.length}
+              {score}/{questions.length}
             </div>
             <div className="space-y-2">
               <Button onClick={handleRestart} className="w-full" data-testid="button-restart">
@@ -149,11 +165,11 @@ export default function QuizGenerator() {
               <Button
                 className="w-full"
                 onClick={handleGenerate}
-                disabled={!topic.trim()}
+                disabled={!topic.trim() || isGenerating}
                 data-testid="button-generate"
               >
                 <Zap className="h-4 w-4 mr-2" />
-                Generate Quiz
+                {isGenerating ? "Generating..." : "Generate Quiz"}
               </Button>
             </div>
           </Card>
@@ -162,8 +178,12 @@ export default function QuizGenerator() {
     );
   }
 
-  const question = mockQuestions[currentQuestion];
-  const progress = ((currentQuestion + 1) / mockQuestions.length) * 100;
+  if (!questions.length) {
+    return null;
+  }
+
+  const question = questions[currentQuestion];
+  const progress = ((currentQuestion + 1) / questions.length) * 100;
 
   return (
     <div className="min-h-screen bg-background">
@@ -172,7 +192,7 @@ export default function QuizGenerator() {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-muted-foreground">
-              Question {currentQuestion + 1} of {mockQuestions.length}
+              Question {currentQuestion + 1} of {questions.length}
             </span>
             <span className="text-sm text-muted-foreground">Score: {score}</span>
           </div>

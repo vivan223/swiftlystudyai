@@ -16,20 +16,37 @@ export default function Flashcards() {
   const [deckCreated, setDeckCreated] = useState(false);
   const [currentCard, setCurrentCard] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  
-  const mockFlashcards: Flashcard[] = [
-    { front: "What is photosynthesis?", back: "The process by which plants convert light energy into chemical energy." },
-    { front: "Define momentum", back: "The product of an object's mass and velocity." },
-    { front: "What is DNA?", back: "Deoxyribonucleic acid, the molecule that carries genetic information." },
-  ];
+  const [isCreating, setIsCreating] = useState(false);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
 
-  const handleCreate = () => {
-    console.log("Create flashcard deck:", topic);
-    setDeckCreated(true);
+  const handleCreate = async () => {
+    if (!topic.trim()) return;
+
+    setIsCreating(true);
+    try {
+      const response = await fetch("/api/flashcards/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, numCards: 10 }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate flashcards");
+      }
+
+      const data = await response.json();
+      setFlashcards(data.flashcards);
+      setDeckCreated(true);
+    } catch (error) {
+      console.error("Error generating flashcards:", error);
+      alert("Failed to generate flashcards. Please try again.");
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleNext = () => {
-    if (currentCard < mockFlashcards.length - 1) {
+    if (currentCard < flashcards.length - 1) {
       setCurrentCard(currentCard + 1);
       setIsFlipped(false);
     }
@@ -68,10 +85,10 @@ export default function Flashcards() {
               <Button
                 className="w-full"
                 onClick={handleCreate}
-                disabled={!topic.trim()}
+                disabled={!topic.trim() || isCreating}
                 data-testid="button-create"
               >
-                Create Flashcard Deck
+                {isCreating ? "Creating..." : "Create Flashcard Deck"}
               </Button>
             </div>
           </Card>
@@ -80,7 +97,11 @@ export default function Flashcards() {
     );
   }
 
-  const card = mockFlashcards[currentCard];
+  if (!flashcards.length) {
+    return null;
+  }
+
+  const card = flashcards[currentCard];
 
   return (
     <div className="min-h-screen bg-background">
@@ -89,7 +110,7 @@ export default function Flashcards() {
         <div className="mb-6">
           <h1 className="text-3xl font-bold mb-2">Flashcard Review</h1>
           <p className="text-muted-foreground">
-            Card {currentCard + 1} of {mockFlashcards.length}
+            Card {currentCard + 1} of {flashcards.length}
           </p>
         </div>
 
@@ -157,7 +178,7 @@ export default function Flashcards() {
             variant="outline"
             size="icon"
             onClick={handleNext}
-            disabled={currentCard === mockFlashcards.length - 1}
+            disabled={currentCard === flashcards.length - 1}
             data-testid="button-next"
           >
             <ChevronRight className="h-5 w-5" />
@@ -165,7 +186,7 @@ export default function Flashcards() {
         </div>
 
         <div className="flex justify-center gap-2 mt-6">
-          {mockFlashcards.map((_, index) => (
+          {flashcards.map((_, index) => (
             <div
               key={index}
               className={`w-2 h-2 rounded-full ${

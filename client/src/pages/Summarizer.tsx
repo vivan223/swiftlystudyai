@@ -11,18 +11,29 @@ export default function Summarizer() {
   const [summary, setSummary] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSummarize = () => {
+  const handleSummarize = async () => {
     if (!inputText.trim()) return;
     
-    console.log("Summarize text:", inputText);
     setIsLoading(true);
-    
-    setTimeout(() => {
-      setSummary(
-        "This is a demo summary. In the full application, AI will analyze your text and provide a concise, intelligent summary highlighting the key points and main ideas."
-      );
+    try {
+      const response = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: inputText }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to summarize text");
+      }
+
+      const data = await response.json();
+      setSummary(data.summaryText);
+    } catch (error) {
+      console.error("Error summarizing text:", error);
+      setSummary("Sorry, I encountered an error while summarizing. Please try again.");
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   return (

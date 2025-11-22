@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -5,11 +6,24 @@ import { Link } from "wouter";
 import { MessageSquare, Zap, BookMarked, FileText, Clock, TrendingUp, Award, Flame } from "lucide-react";
 
 export default function Dashboard() {
-  const stats = [
-    { label: "Study Time", value: "12.5h", icon: Clock, color: "text-blue-500" },
-    { label: "Quizzes Completed", value: "23", icon: Zap, color: "text-purple-500" },
-    { label: "Flashcards Reviewed", value: "156", icon: BookMarked, color: "text-green-500" },
-    { label: "Day Streak", value: "7", icon: Flame, color: "text-orange-500" },
+  const [stats, setStats] = useState({
+    quizzesCompleted: 0,
+    flashcardsReviewed: 0,
+    summariesCreated: 0,
+  });
+
+  useEffect(() => {
+    fetch("/api/stats")
+      .then(res => res.json())
+      .then(data => setStats(data))
+      .catch(err => console.error("Error fetching stats:", err));
+  }, []);
+
+  const displayStats = [
+    { label: "Study Time", value: "0h", icon: Clock, color: "text-blue-500" },
+    { label: "Quizzes Completed", value: stats.quizzesCompleted.toString(), icon: Zap, color: "text-purple-500" },
+    { label: "Flashcards Reviewed", value: stats.flashcardsReviewed.toString(), icon: BookMarked, color: "text-green-500" },
+    { label: "Summaries Created", value: stats.summariesCreated.toString(), icon: FileText, color: "text-orange-500" },
   ];
 
   const tools = [
@@ -61,7 +75,7 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {stats.map((stat, index) => {
+          {displayStats.map((stat, index) => {
             const Icon = stat.icon;
             return (
               <Card key={index} className="p-6" data-testid={`card-stat-${index}`}>

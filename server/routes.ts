@@ -1,13 +1,251 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import OpenAI from "openai";
+import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema } from "@shared/schema";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Chat routes
+  app.get("/api/chat/history", async (req, res) => {
+    try {
+      const messages = await storage.getChatMessages(50);
+      res.json(messages);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch chat history" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const validated = insertChatMessageSchema.safeParse({
+        role: "user",
+        content: req.body.message,
+      });
+
+      if (!validated.success) {
+        res.status(400).json({ error: "Invalid message format" });
+        return;
+      }
+
+      const message = req.body.message;
+
+      await storage.createChatMessage({
+        role: "user",
+        content: message,
+      });
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      const recentMessages = await storage.getChatMessages(10);
+      const messages = recentMessages.map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }));
+
+      const stream = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful AI study assistant. Help students understand concepts, solve problems, and learn effectively. Provide clear, concise explanations and encourage learning.",
+          },
+          ...messages,
+        ],
+        stream: true,
+      });
+
+      let fullResponse = "";
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || "";
+        if (content) {
+          fullResponse += content;
+          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        }
+      }
+
+      await storage.createChatMessage({
+        role: "assistant",
+        content: fullResponse,
+      });
+
+      res.write("data: [DONE]\n\n");
+      res.end();
+    } catch (error) {
+      console.error("Chat error:", error);
+      res.status(500).json({ error: "Failed to process chat message" });
+    }
+  });
+
+  // Quiz generation
+  app.post("/api/quiz/generate", async (req, res) => {
+    try {
+      const validated = insertQuizSchema.safeParse({ topic: req.body.topic });
+
+      if (!validated.success || !req.body.numQuestions) {
+        res.status(400).json({ error: "Topic and number of questions are required" });
+        return;
+      }
+
+      const { topic } = validated.data;
+      const numQuestions = parseInt(req.body.numQuestions);
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a quiz generator. Generate multiple choice questions with 4 options each. Return only valid JSON in this exact format: {\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0}]} where correctAnswer is the index (0-3) of the correct option.",
+          },
+          {
+            role: "user",
+            content: `Generate ${numQuestions} multiple choice questions about ${topic}. Each question should have 4 options.`,
+          },
+        ],
+        response_format: { type: "json_object" },
+      });
+
+      const response = JSON.parse(completion.choices[0].message.content || "{}");
+      const questions = response.questions || [];
+
+      const quiz = await storage.createQuiz({ topic });
+
+      for (const q of questions) {
+        await storage.createQuizQuestion({
+          quizId: quiz.id,
+          question: q.question,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+        });
+      }
+
+      const quizQuestions = await storage.getQuizQuestions(quiz.id);
+
+      res.json({ quiz, questions: quizQuestions });
+    } catch (error) {
+      console.error("Quiz generation error:", error);
+      res.status(500).json({ error: "Failed to generate quiz" });
+    }
+  });
+
+  // Flashcard generation
+  app.post("/api/flashcards/generate", async (req, res) => {
+    try {
+      const validated = insertFlashcardDeckSchema.safeParse({ topic: req.body.topic });
+
+      if (!validated.success) {
+        res.status(400).json({ error: "Topic is required" });
+        return;
+      }
+
+      const { topic } = validated.data;
+      const numCards = req.body.numCards || 10;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a flashcard generator. Generate educational flashcards. Return only valid JSON in this exact format: {\"flashcards\": [{\"front\": \"question or term\", \"back\": \"answer or definition\"}]}",
+          },
+          {
+            role: "user",
+            content: `Generate ${numCards} flashcards about ${topic}. Include key concepts, definitions, or important facts.`,
+          },
+        ],
+        response_format: { type: "json_object" },
+      });
+
+      const response = JSON.parse(completion.choices[0].message.content || "{}");
+      const flashcardsData = response.flashcards || [];
+
+      const deck = await storage.createFlashcardDeck({ topic });
+
+      for (const card of flashcardsData) {
+        await storage.createFlashcard({
+          deckId: deck.id,
+          front: card.front,
+          back: card.back,
+        });
+      }
+
+      const flashcards = await storage.getFlashcards(deck.id);
+
+      res.json({ deck, flashcards });
+    } catch (error) {
+      console.error("Flashcard generation error:", error);
+      res.status(500).json({ error: "Failed to generate flashcards" });
+    }
+  });
+
+  // Text summarization
+  app.post("/api/summarize", async (req, res) => {
+    try {
+      const validated = insertSummarySchema.partial().safeParse({
+        originalText: req.body.text,
+        summaryText: "",
+      });
+
+      if (!validated.success || !req.body.text) {
+        res.status(400).json({ error: "Text is required" });
+        return;
+      }
+
+      const text = req.body.text;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a text summarizer. Create concise, informative summaries that capture the key points and main ideas of the text. Focus on the most important information.",
+          },
+          {
+            role: "user",
+            content: `Summarize the following text:\n\n${text}`,
+          },
+        ],
+      });
+
+      const summaryText = completion.choices[0].message.content || "";
+
+      const summary = await storage.createSummary({
+        originalText: text,
+        summaryText,
+      });
+
+      res.json(summary);
+    } catch (error) {
+      console.error("Summarization error:", error);
+      res.status(500).json({ error: "Failed to summarize text" });
+    }
+  });
+
+  // Dashboard stats
+  app.get("/api/stats", async (req, res) => {
+    try {
+      const [quizCount, flashcardCount, summaryCount] = await Promise.all([
+        storage.getQuizCount(),
+        storage.getTotalFlashcardCount(),
+        storage.getSummaryCount(),
+      ]);
+
+      res.json({
+        quizzesCompleted: quizCount,
+        flashcardsReviewed: flashcardCount,
+        summariesCreated: summaryCount,
+      });
+    } catch (error) {
+      console.error("Stats error:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
 
   const httpServer = createServer(app);
 
