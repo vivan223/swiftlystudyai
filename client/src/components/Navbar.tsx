@@ -13,7 +13,7 @@ export function Navbar() {
     ? [
         { href: "#features", label: "Features" },
         { href: "#how-it-works", label: "How It Works" },
-        { href: "#tools", label: "Tools" },
+        { href: "/tools", label: "Tools" },
       ]
     : [
         { href: "/dashboard", label: "Dashboard" },
@@ -36,7 +36,7 @@ export function Navbar() {
 
           <div className="hidden md:flex items-center gap-6">
             {navLinks.map((link) => (
-              isLanding ? (
+              link.href.startsWith("#") ? (
                 <a
                   key={link.href}
                   href={link.href}
@@ -85,7 +85,7 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 space-y-2">
             {navLinks.map((link) => (
-              isLanding ? (
+              link.href.startsWith("#") ? (
                 <a
                   key={link.href}
                   href={link.href}

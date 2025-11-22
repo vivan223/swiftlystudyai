@@ -10,6 +10,7 @@ import AIChat from "@/pages/AIChat";
 import QuizGenerator from "@/pages/QuizGenerator";
 import Flashcards from "@/pages/Flashcards";
 import Summarizer from "@/pages/Summarizer";
+import Tools from "@/pages/Tools";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/quiz" component={QuizGenerator} />
       <Route path="/flashcards" component={Flashcards} />
       <Route path="/summarizer" component={Summarizer} />
+      <Route path="/tools" component={Tools} />
       <Route component={NotFound} />
     </Switch>
   );
