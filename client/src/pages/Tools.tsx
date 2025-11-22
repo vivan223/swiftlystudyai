@@ -3,7 +3,7 @@ import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { MessageSquare, BookOpen, FileText, Sparkles, BarChart3 } from "lucide-react";
+import { MessageSquare, BookOpen, FileText, Sparkles, BarChart3, Film } from "lucide-react";
 
 const tools = [
   {
@@ -33,6 +33,13 @@ const tools = [
     description: "Summarize complex texts into concise, digestible summaries for faster learning.",
     href: "/summarizer",
     testId: "button-tool-summarizer",
+  },
+  {
+    icon: Film,
+    title: "Video Summarizer",
+    description: "Convert video transcripts and descriptions into concise study summaries.",
+    href: "/video-summarizer",
+    testId: "button-tool-video-summarizer",
   },
   {
     icon: BarChart3,

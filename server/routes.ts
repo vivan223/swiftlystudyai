@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema } from "@shared/schema";
+import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertVideoSummarySchema } from "@shared/schema";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -224,6 +224,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Summarization error:", error);
       res.status(500).json({ error: "Failed to summarize text" });
+    }
+  });
+
+  // Video summarization
+  app.post("/api/video-summarize", async (req, res) => {
+    try {
+      const validated = insertVideoSummarySchema.partial().safeParse({
+        videoDescription: req.body.description,
+        summaryText: "",
+      });
+
+      if (!validated.success || !req.body.description) {
+        res.status(400).json({ error: "Video description is required" });
+        return;
+      }
+
+      const description = req.body.description;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a video summarizer. Create clear, concise summaries of video content based on the description. Focus on key concepts and takeaways.",
+          },
+          {
+            role: "user",
+            content: `Summarize this video description and create a study summary:\n\n${description}`,
+          },
+        ],
+      });
+
+      const summaryText = completion.choices[0].message.content || "";
+
+      const summary = await storage.createVideoSummary({
+        videoDescription: description,
+        summaryText,
+      });
+
+      res.json(summary);
+    } catch (error) {
+      console.error("Video summarization error:", error);
+      res.status(500).json({ error: "Failed to summarize video" });
     }
   });
 

@@ -11,12 +11,15 @@ import {
   type InsertFlashcard,
   type Summary,
   type InsertSummary,
+  type VideoSummary,
+  type InsertVideoSummary,
   chatMessages,
   quizzes,
   quizQuestions,
   flashcardDecks,
   flashcards,
   summaries,
+  videoSummaries,
 } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -47,6 +50,10 @@ export interface IStorage {
   createSummary(summary: InsertSummary): Promise<Summary>;
   getAllSummaries(): Promise<Summary[]>;
   getSummaryCount(): Promise<number>;
+  
+  createVideoSummary(summary: InsertVideoSummary): Promise<VideoSummary>;
+  getAllVideoSummaries(): Promise<VideoSummary[]>;
+  getVideoSummaryCount(): Promise<number>;
 }
 
 export class DbStorage implements IStorage {
@@ -132,6 +139,21 @@ export class DbStorage implements IStorage {
 
   async getSummaryCount(): Promise<number> {
     const result = await db.select({ count: count() }).from(summaries);
+    return result[0]?.count || 0;
+  }
+
+  async createVideoSummary(insertVideoSummary: InsertVideoSummary): Promise<VideoSummary> {
+    const [summary] = await db.insert(videoSummaries).values(insertVideoSummary).returning();
+    return summary;
+  }
+
+  async getAllVideoSummaries(): Promise<VideoSummary[]> {
+    const allVideoSummaries = await db.select().from(videoSummaries).orderBy(desc(videoSummaries.createdAt));
+    return allVideoSummaries;
+  }
+
+  async getVideoSummaryCount(): Promise<number> {
+    const result = await db.select({ count: count() }).from(videoSummaries);
     return result[0]?.count || 0;
   }
 }
