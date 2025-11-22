@@ -1,9 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
-import { Menu, X } from "lucide-react";
+import { BookOpen, Menu, X } from "lucide-react";
 import { useState } from "react";
-import logoIcon from "@assets/generated_images/swiftlystudy_logo_icon_purple.png";
 
 export function Navbar() {
   const [location] = useLocation();
@@ -30,7 +29,7 @@ export function Navbar() {
         <div className="flex h-16 items-center justify-between gap-4">
           <Link href="/" data-testid="link-home">
             <div className="flex items-center gap-2 hover-elevate active-elevate-2 rounded-md px-3 py-2 cursor-pointer">
-              <img src={logoIcon} alt="SwiftlyStudy AI" className="h-6 w-6" />
+              <BookOpen className="h-6 w-6 text-primary" />
               <span className="text-xl font-bold">SwiftlyStudy AI</span>
             </div>
           </Link>
