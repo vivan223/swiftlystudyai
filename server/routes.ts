@@ -1,8 +1,10 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertVideoSummarySchema } from "@shared/schema";
+import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema } from "@shared/schema";
+import multer from "multer";
+import * as pdfParse from "pdf-parse";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -227,46 +229,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Video summarization
-  app.post("/api/video-summarize", async (req, res) => {
+  // PDF summarization
+  const upload = multer({ storage: multer.memoryStorage() });
+  
+  app.post("/api/pdf-summarize", upload.single("file"), async (req: Request<{}, any, any, any, { file: any }>, res) => {
     try {
-      const validated = insertVideoSummarySchema.partial().safeParse({
-        videoDescription: req.body.description,
-        summaryText: "",
-      });
-
-      if (!validated.success || !req.body.description) {
-        res.status(400).json({ error: "Video description is required" });
+      if (!req.file) {
+        res.status(400).json({ error: "PDF file is required" });
         return;
       }
 
-      const description = req.body.description;
+      const pdfData = await (pdfParse as any).default(req.file.buffer);
+      const pdfText = pdfData.text;
+
+      if (!pdfText || pdfText.trim().length === 0) {
+        res.status(400).json({ error: "Could not extract text from PDF" });
+        return;
+      }
+
+      const fileName = req.file.originalname;
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
           {
             role: "system",
-            content: "You are a video summarizer. Create clear, concise summaries of video content based on the description. Focus on key concepts and takeaways.",
+            content: "You are a PDF summarizer. Create clear, concise summaries of PDF content. Focus on key concepts and takeaways. Make it suitable for studying.",
           },
           {
             role: "user",
-            content: `Summarize this video description and create a study summary:\n\n${description}`,
+            content: `Summarize this PDF content:\n\n${pdfText}`,
           },
         ],
       });
 
       const summaryText = completion.choices[0].message.content || "";
 
-      const summary = await storage.createVideoSummary({
-        videoDescription: description,
+      const summary = await storage.createPdfSummary({
+        fileName,
+        pdfText,
         summaryText,
       });
 
       res.json(summary);
     } catch (error) {
-      console.error("Video summarization error:", error);
-      res.status(500).json({ error: "Failed to summarize video" });
+      console.error("PDF summarization error:", error);
+      res.status(500).json({ error: "Failed to summarize PDF" });
     }
   });
 

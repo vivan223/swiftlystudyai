@@ -11,15 +11,15 @@ import {
   type InsertFlashcard,
   type Summary,
   type InsertSummary,
-  type VideoSummary,
-  type InsertVideoSummary,
+  type PdfSummary,
+  type InsertPdfSummary,
   chatMessages,
   quizzes,
   quizQuestions,
   flashcardDecks,
   flashcards,
   summaries,
-  videoSummaries,
+  pdfSummaries,
 } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -51,9 +51,9 @@ export interface IStorage {
   getAllSummaries(): Promise<Summary[]>;
   getSummaryCount(): Promise<number>;
   
-  createVideoSummary(summary: InsertVideoSummary): Promise<VideoSummary>;
-  getAllVideoSummaries(): Promise<VideoSummary[]>;
-  getVideoSummaryCount(): Promise<number>;
+  createPdfSummary(summary: InsertPdfSummary): Promise<PdfSummary>;
+  getAllPdfSummaries(): Promise<PdfSummary[]>;
+  getPdfSummaryCount(): Promise<number>;
 }
 
 export class DbStorage implements IStorage {
@@ -142,18 +142,18 @@ export class DbStorage implements IStorage {
     return result[0]?.count || 0;
   }
 
-  async createVideoSummary(insertVideoSummary: InsertVideoSummary): Promise<VideoSummary> {
-    const [summary] = await db.insert(videoSummaries).values(insertVideoSummary).returning();
+  async createPdfSummary(insertPdfSummary: InsertPdfSummary): Promise<PdfSummary> {
+    const [summary] = await db.insert(pdfSummaries).values(insertPdfSummary).returning();
     return summary;
   }
 
-  async getAllVideoSummaries(): Promise<VideoSummary[]> {
-    const allVideoSummaries = await db.select().from(videoSummaries).orderBy(desc(videoSummaries.createdAt));
-    return allVideoSummaries;
+  async getAllPdfSummaries(): Promise<PdfSummary[]> {
+    const allPdfSummaries = await db.select().from(pdfSummaries).orderBy(desc(pdfSummaries.createdAt));
+    return allPdfSummaries;
   }
 
-  async getVideoSummaryCount(): Promise<number> {
-    const result = await db.select({ count: count() }).from(videoSummaries);
+  async getPdfSummaryCount(): Promise<number> {
+    const result = await db.select({ count: count() }).from(pdfSummaries);
     return result[0]?.count || 0;
   }
 }

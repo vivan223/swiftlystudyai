@@ -44,9 +44,10 @@ export const summaries = pgTable("summaries", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const videoSummaries = pgTable("video_summaries", {
+export const pdfSummaries = pgTable("pdf_summaries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  videoDescription: text("video_description").notNull(),
+  fileName: text("file_name").notNull(),
+  pdfText: text("pdf_text").notNull(),
   summaryText: text("summary_text").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -57,7 +58,7 @@ export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({
 export const insertFlashcardDeckSchema = createInsertSchema(flashcardDecks).omit({ id: true, createdAt: true });
 export const insertFlashcardSchema = createInsertSchema(flashcards).omit({ id: true });
 export const insertSummarySchema = createInsertSchema(summaries).omit({ id: true, createdAt: true });
-export const insertVideoSummarySchema = createInsertSchema(videoSummaries).omit({ id: true, createdAt: true });
+export const insertPdfSummarySchema = createInsertSchema(pdfSummaries).omit({ id: true, createdAt: true });
 
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
@@ -77,5 +78,5 @@ export type InsertFlashcard = z.infer<typeof insertFlashcardSchema>;
 export type Summary = typeof summaries.$inferSelect;
 export type InsertSummary = z.infer<typeof insertSummarySchema>;
 
-export type VideoSummary = typeof videoSummaries.$inferSelect;
-export type InsertVideoSummary = z.infer<typeof insertVideoSummarySchema>;
+export type PdfSummary = typeof pdfSummaries.$inferSelect;
+export type InsertPdfSummary = z.infer<typeof insertPdfSummarySchema>;
