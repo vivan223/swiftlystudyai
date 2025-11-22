@@ -30,7 +30,7 @@ export function Navbar() {
           <Link href="/" data-testid="link-home">
             <div className="flex items-center gap-2 hover-elevate active-elevate-2 rounded-md px-3 py-2 cursor-pointer">
               <BookOpen className="h-6 w-6 text-primary" />
-              <span className="text-xl font-bold">StudyAI</span>
+              <span className="text-xl font-bold">SwiftlyStudy AI</span>
             </div>
           </Link>
 

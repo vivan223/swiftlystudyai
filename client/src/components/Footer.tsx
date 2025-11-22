@@ -9,7 +9,7 @@ export function Footer() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <BookOpen className="h-6 w-6 text-primary" />
-              <span className="text-xl font-bold">StudyAI</span>
+              <span className="text-xl font-bold">SwiftlyStudy AI</span>
             </div>
             <p className="text-sm text-muted-foreground">
               AI-powered study tools to help you learn smarter and achieve your goals.
@@ -48,7 +48,7 @@ export function Footer() {
         </div>
         
         <div className="pt-8 border-t text-center text-sm text-muted-foreground">
-          <p>© 2025 StudyAI. All rights reserved.</p>
+          <p>© 2025 SwiftlyStudy AI. All rights reserved.</p>
         </div>
       </div>
     </footer>
