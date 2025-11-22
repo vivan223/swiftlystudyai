@@ -1,0 +1,180 @@
+import { useState } from "react";
+import { Navbar } from "@/components/Navbar";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
+
+type Flashcard = {
+  front: string;
+  back: string;
+};
+
+export default function Flashcards() {
+  const [topic, setTopic] = useState("");
+  const [deckCreated, setDeckCreated] = useState(false);
+  const [currentCard, setCurrentCard] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  
+  const mockFlashcards: Flashcard[] = [
+    { front: "What is photosynthesis?", back: "The process by which plants convert light energy into chemical energy." },
+    { front: "Define momentum", back: "The product of an object's mass and velocity." },
+    { front: "What is DNA?", back: "Deoxyribonucleic acid, the molecule that carries genetic information." },
+  ];
+
+  const handleCreate = () => {
+    console.log("Create flashcard deck:", topic);
+    setDeckCreated(true);
+  };
+
+  const handleNext = () => {
+    if (currentCard < mockFlashcards.length - 1) {
+      setCurrentCard(currentCard + 1);
+      setIsFlipped(false);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentCard > 0) {
+      setCurrentCard(currentCard - 1);
+      setIsFlipped(false);
+    }
+  };
+
+  if (!deckCreated) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="max-w-2xl mx-auto px-6 py-8">
+          <div className="mb-6">
+            <h1 className="text-3xl font-bold mb-2">Flashcard Creator</h1>
+            <p className="text-muted-foreground">Generate flashcards for any topic</p>
+          </div>
+
+          <Card className="p-6">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="topic">Topic or Subject</Label>
+                <Input
+                  id="topic"
+                  placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  data-testid="input-topic"
+                />
+              </div>
+
+              <Button
+                className="w-full"
+                onClick={handleCreate}
+                disabled={!topic.trim()}
+                data-testid="button-create"
+              >
+                Create Flashcard Deck
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  const card = mockFlashcards[currentCard];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold mb-2">Flashcard Review</h1>
+          <p className="text-muted-foreground">
+            Card {currentCard + 1} of {mockFlashcards.length}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center mb-8">
+          <div
+            className="relative w-full max-w-2xl cursor-pointer"
+            style={{ perspective: "1000px" }}
+            onClick={() => setIsFlipped(!isFlipped)}
+            data-testid="flashcard"
+          >
+            <div
+              className={`relative w-full transition-transform duration-500 ${
+                isFlipped ? "[transform:rotateY(180deg)]" : ""
+              }`}
+              style={{ transformStyle: "preserve-3d", aspectRatio: "3/2" }}
+            >
+              <Card
+                className="absolute inset-0 flex items-center justify-center p-8 text-center"
+                style={{ backfaceVisibility: "hidden" }}
+              >
+                <div>
+                  <p className="text-sm text-muted-foreground mb-4">Question</p>
+                  <p className="text-2xl font-semibold">{card.front}</p>
+                  <p className="text-sm text-muted-foreground mt-8">Click to reveal answer</p>
+                </div>
+              </Card>
+              
+              <Card
+                className="absolute inset-0 flex items-center justify-center p-8 text-center bg-primary/5"
+                style={{
+                  backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)",
+                }}
+              >
+                <div>
+                  <p className="text-sm text-muted-foreground mb-4">Answer</p>
+                  <p className="text-2xl font-semibold">{card.back}</p>
+                </div>
+              </Card>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center gap-4">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handlePrevious}
+            disabled={currentCard === 0}
+            data-testid="button-previous"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setIsFlipped(!isFlipped)}
+            data-testid="button-flip"
+          >
+            <RotateCw className="h-5 w-5" />
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleNext}
+            disabled={currentCard === mockFlashcards.length - 1}
+            data-testid="button-next"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+        </div>
+
+        <div className="flex justify-center gap-2 mt-6">
+          {mockFlashcards.map((_, index) => (
+            <div
+              key={index}
+              className={`w-2 h-2 rounded-full ${
+                index === currentCard ? "bg-primary" : "bg-muted"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
