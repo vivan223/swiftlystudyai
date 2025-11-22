@@ -1,5 +1,5 @@
-import { BookOpen } from "lucide-react";
 import { Link } from "wouter";
+import logoIcon from "@assets/generated_images/swiftlystudy_logo_icon_purple.png";
 
 export function Footer() {
   return (
@@ -8,7 +8,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <BookOpen className="h-6 w-6 text-primary" />
+              <img src={logoIcon} alt="SwiftlyStudy AI" className="h-6 w-6" />
               <span className="text-xl font-bold">SwiftlyStudy AI</span>
             </div>
             <p className="text-sm text-muted-foreground">
