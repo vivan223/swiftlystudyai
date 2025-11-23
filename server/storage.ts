@@ -17,6 +17,8 @@ import {
   type InsertActivityLog,
   type QuizSubmission,
   type InsertQuizSubmission,
+  type UserGoal,
+  type InsertUserGoal,
   chatMessages,
   quizzes,
   quizQuestions,
@@ -26,6 +28,7 @@ import {
   pdfSummaries,
   activityLog,
   quizSubmissions,
+  userGoals,
 } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -69,6 +72,9 @@ export interface IStorage {
   getQuizAccuracy(): Promise<number>;
   
   submitQuiz(submission: InsertQuizSubmission): Promise<QuizSubmission>;
+  
+  getUserGoal(): Promise<UserGoal | undefined>;
+  setUserGoal(goal: InsertUserGoal): Promise<UserGoal>;
 }
 
 export class DbStorage implements IStorage {
@@ -255,6 +261,27 @@ export class DbStorage implements IStorage {
   async submitQuiz(insertSubmission: InsertQuizSubmission): Promise<QuizSubmission> {
     const [submission] = await db.insert(quizSubmissions).values(insertSubmission).returning();
     return submission;
+  }
+
+  async getUserGoal(): Promise<UserGoal | undefined> {
+    const goals = await db.select().from(userGoals).limit(1);
+    return goals[0];
+  }
+
+  async setUserGoal(insertGoal: InsertUserGoal): Promise<UserGoal> {
+    const existingGoal = await this.getUserGoal();
+    
+    if (existingGoal) {
+      const [updatedGoal] = await db
+        .update(userGoals)
+        .set({ daysPerWeek: insertGoal.daysPerWeek, updatedAt: new Date() })
+        .where(eq(userGoals.id, existingGoal.id))
+        .returning();
+      return updatedGoal;
+    }
+    
+    const [newGoal] = await db.insert(userGoals).values(insertGoal).returning();
+    return newGoal;
   }
 }
 

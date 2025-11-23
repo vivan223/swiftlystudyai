@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema } from "@shared/schema";
+import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 import multer from "multer";
 import * as pdfParse from "pdf-parse";
 
@@ -310,10 +310,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Set user study goal
+  app.post("/api/user/goal", async (req, res) => {
+    try {
+      const validated = insertUserGoalSchema.safeParse({
+        daysPerWeek: req.body.daysPerWeek,
+      });
+
+      if (!validated.success) {
+        res.status(400).json({ error: "Invalid goal" });
+        return;
+      }
+
+      if (validated.data.daysPerWeek < 1 || validated.data.daysPerWeek > 7) {
+        res.status(400).json({ error: "Goal must be between 1 and 7 days" });
+        return;
+      }
+
+      const goal = await storage.setUserGoal(validated.data);
+      res.json(goal);
+    } catch (error) {
+      console.error("Goal setting error:", error);
+      res.status(500).json({ error: "Failed to set goal" });
+    }
+  });
+
+  // Get user study goal
+  app.get("/api/user/goal", async (req, res) => {
+    try {
+      const goal = await storage.getUserGoal();
+      res.json({ goal });
+    } catch (error) {
+      console.error("Goal fetching error:", error);
+      res.status(500).json({ error: "Failed to fetch goal" });
+    }
+  });
+
   // Dashboard stats
   app.get("/api/stats", async (req, res) => {
     try {
-      const [quizCount, flashcardCount, summaryCount, streak, recentActivities, studyGoal, quizAccuracy] = await Promise.all([
+      const [quizCount, flashcardCount, summaryCount, streak, recentActivities, studyGoal, quizAccuracy, userGoal] = await Promise.all([
         storage.getQuizCount(),
         storage.getTotalFlashcardCount(),
         storage.getSummaryCount(),
@@ -321,6 +357,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getRecentActivities(4),
         storage.getStudyGoalPercentage(),
         storage.getQuizAccuracy(),
+        storage.getUserGoal(),
       ]);
 
       res.json({
@@ -331,6 +368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         recentActivities,
         studyGoal,
         quizAccuracy,
+        userGoal,
       });
     } catch (error) {
       console.error("Stats error:", error);

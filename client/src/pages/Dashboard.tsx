@@ -3,7 +3,9 @@ import { Navbar } from "@/components/Navbar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { MessageSquare, Zap, BookMarked, FileText, Clock, TrendingUp, Award, Flame } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { MessageSquare, Zap, BookMarked, FileText, Clock, TrendingUp, Award, Flame, Edit2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -14,14 +16,56 @@ export default function Dashboard() {
     recentActivities: [] as Array<{ activityType: string; createdAt: string }>,
     studyGoal: 0,
     quizAccuracy: 0,
+    userGoal: null as { id: string; daysPerWeek: number } | null,
   });
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalInput, setGoalInput] = useState(5);
+  const [isSavingGoal, setIsSavingGoal] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     fetch("/api/stats")
       .then(res => res.json())
-      .then(data => setStats(data))
+      .then(data => {
+        setStats(data);
+        if (data.userGoal) {
+          setGoalInput(data.userGoal.daysPerWeek);
+        }
+      })
       .catch(err => console.error("Error fetching stats:", err));
   }, []);
+
+  const handleSaveGoal = async () => {
+    setIsSavingGoal(true);
+    try {
+      const response = await fetch("/api/user/goal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ daysPerWeek: goalInput }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to save goal");
+      }
+
+      const data = await response.json();
+      setStats(prev => ({ ...prev, userGoal: data }));
+      setGoalModalOpen(false);
+      toast({
+        title: "Goal saved",
+        description: `Your study goal is now ${goalInput} days per week`,
+      });
+    } catch (error) {
+      console.error("Error saving goal:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save your study goal",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingGoal(false);
+    }
+  };
 
   const displayStats = [
     { label: "Study Time", value: "0h", icon: Clock, color: "text-blue-500" },
@@ -149,19 +193,35 @@ export default function Dashboard() {
             </div>
 
             <Card className="p-6">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <TrendingUp className="h-5 w-5 text-primary" />
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <TrendingUp className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold">Your Progress</h3>
+                    <p className="text-sm text-muted-foreground">This week's performance</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold">Your Progress</h3>
-                  <p className="text-sm text-muted-foreground">This week's performance</p>
-                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setGoalModalOpen(true)}
+                  data-testid="button-edit-goal"
+                  title="Edit your study goal"
+                >
+                  <Edit2 className="h-4 w-4" />
+                </Button>
               </div>
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm">Study Goal</span>
+                    <div className="flex-1">
+                      <span className="text-sm">Study Goal</span>
+                      {stats.userGoal && (
+                        <p className="text-xs text-muted-foreground">Target: {stats.userGoal.daysPerWeek} days/week</p>
+                      )}
+                    </div>
                     <span className="text-sm font-medium" data-testid="text-study-goal">{stats.studyGoal}%</span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -222,6 +282,51 @@ export default function Dashboard() {
             </Card>
           </div>
         </div>
+
+        <Dialog open={goalModalOpen} onOpenChange={setGoalModalOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Set Your Study Goal</DialogTitle>
+              <DialogDescription>
+                How many days per week do you want to study?
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Days per week: {goalInput}</label>
+                <input
+                  type="range"
+                  min="1"
+                  max="7"
+                  value={goalInput}
+                  onChange={(e) => setGoalInput(parseInt(e.target.value))}
+                  data-testid="input-goal-slider"
+                  className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>1 day</span>
+                  <span>7 days</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setGoalModalOpen(false)}
+                data-testid="button-cancel-goal"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveGoal}
+                disabled={isSavingGoal}
+                data-testid="button-save-goal"
+              >
+                {isSavingGoal ? "Saving..." : "Save Goal"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
