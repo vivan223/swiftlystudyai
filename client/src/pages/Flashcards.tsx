@@ -4,9 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChevronLeft, ChevronRight, RotateCw, BookMarked, Upload, FileText } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { ChevronLeft, ChevronRight, RotateCw, BookMarked } from "lucide-react";
 
 type Flashcard = {
   front: string;
@@ -14,19 +12,12 @@ type Flashcard = {
 };
 
 export default function Flashcards() {
-  const { toast } = useToast();
-  
   const [topic, setTopic] = useState("");
   const [deckCreated, setDeckCreated] = useState(false);
   const [currentCard, setCurrentCard] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
-
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [pdfFileName, setPdfFileName] = useState("");
-  const [isCreatingFromPdf, setIsCreatingFromPdf] = useState(false);
-
 
   const handleCreate = async () => {
     if (!topic.trim()) return;
@@ -68,59 +59,13 @@ export default function Flashcards() {
     }
   };
 
-  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
-      if (selectedFile.type !== "application/pdf") {
-        toast({
-          title: "Invalid file type",
-          description: "Please select a PDF file",
-          variant: "destructive",
-        });
-        return;
-      }
-      setPdfFile(selectedFile);
-      setPdfFileName(selectedFile.name);
-    }
+  const handleReset = () => {
+    setDeckCreated(false);
+    setCurrentCard(0);
+    setIsFlipped(false);
+    setTopic("");
+    setFlashcards([]);
   };
-
-  const handleCreateFromPdf = async () => {
-    if (!pdfFile) return;
-
-    setIsCreatingFromPdf(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", pdfFile);
-      formData.append("numCards", "10");
-
-      const response = await fetch("/api/flashcards/generate-from-pdf", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to generate flashcards from PDF");
-      }
-
-      const data = await response.json();
-      setFlashcards(data.flashcards);
-      setDeckCreated(true);
-      toast({
-        title: "Success",
-        description: "Flashcards generated from PDF successfully",
-      });
-    } catch (error) {
-      console.error("Error generating flashcards from PDF:", error);
-      toast({
-        title: "Error",
-        description: "Failed to generate flashcards from PDF",
-        variant: "destructive",
-      });
-    } finally {
-      setIsCreatingFromPdf(false);
-    }
-  };
-
 
   if (!deckCreated) {
     return (
@@ -132,90 +77,33 @@ export default function Flashcards() {
             <p className="text-muted-foreground">Generate flashcards for any topic</p>
           </div>
 
-          <Tabs defaultValue="topic" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="topic" data-testid="tab-topic">
+          <Card className="p-6">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="topic">Topic or Subject</Label>
+                <Input
+                  id="topic"
+                  placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  data-testid="input-topic"
+                />
+              </div>
+
+              <Button
+                className="w-full"
+                onClick={handleCreate}
+                disabled={!topic.trim() || isCreating}
+                data-testid="button-create"
+              >
                 <BookMarked className="h-4 w-4 mr-2" />
-                Topic
-              </TabsTrigger>
-              <TabsTrigger value="pdf" data-testid="tab-pdf">
-                <FileText className="h-4 w-4 mr-2" />
-                PDF
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="topic" className="mt-6">
-              <Card className="p-6">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="topic">Topic or Subject</Label>
-                    <Input
-                      id="topic"
-                      placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      data-testid="input-topic"
-                    />
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={handleCreate}
-                    disabled={!topic.trim() || isCreating}
-                    data-testid="button-create"
-                  >
-                    <BookMarked className="h-4 w-4 mr-2" />
-                    {isCreating ? "Creating..." : "Create Flashcard Deck"}
-                  </Button>
-                </div>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="pdf" className="mt-6">
-              <Card className="p-6">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="pdf-file">Upload PDF</Label>
-                    <input
-                      id="pdf-file"
-                      type="file"
-                      accept=".pdf"
-                      onChange={handlePdfChange}
-                      data-testid="input-pdf"
-                      className="block w-full text-sm text-muted-foreground
-                        file:mr-4 file:py-2 file:px-4
-                        file:rounded-md file:border-0
-                        file:text-sm file:font-semibold
-                        file:bg-primary file:text-primary-foreground
-                        hover:file:bg-primary/90
-                        cursor-pointer"
-                    />
-                    {pdfFileName && (
-                      <p className="text-sm text-muted-foreground mt-2">Selected: {pdfFileName}</p>
-                    )}
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={handleCreateFromPdf}
-                    disabled={!pdfFile || isCreatingFromPdf}
-                    data-testid="button-create-from-pdf"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    {isCreatingFromPdf ? "Creating..." : "Create Flashcards from PDF"}
-                  </Button>
-                </div>
-              </Card>
-            </TabsContent>
-
-          </Tabs>
+                {isCreating ? "Creating..." : "Create Flashcard Deck"}
+              </Button>
+            </div>
+          </Card>
         </div>
       </div>
     );
-  }
-
-  if (!flashcards.length) {
-    return null;
   }
 
   const card = flashcards[currentCard];
@@ -225,53 +113,25 @@ export default function Flashcards() {
       <Navbar />
       <div className="max-w-4xl mx-auto px-6 py-8">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold mb-2">Flashcard Review</h1>
-          <p className="text-muted-foreground">
-            Card {currentCard + 1} of {flashcards.length}
-          </p>
+          <h1 className="text-3xl font-bold mb-2">Flashcard Deck</h1>
+          <p className="text-muted-foreground">Card {currentCard + 1} of {flashcards.length}</p>
         </div>
 
-        <div className="flex items-center justify-center mb-8">
-          <div
-            className="relative w-full max-w-2xl cursor-pointer"
-            style={{ perspective: "1000px" }}
+        <div className="flex justify-center mb-8">
+          <Card
+            className="w-full max-w-2xl h-64 flex flex-col items-center justify-center cursor-pointer bg-gradient-to-br from-primary/5 to-primary/10 hover:from-primary/10 hover:to-primary/15 transition-colors"
             onClick={() => setIsFlipped(!isFlipped)}
             data-testid="flashcard"
           >
-            <div
-              className={`relative w-full transition-transform duration-500 ${
-                isFlipped ? "[transform:rotateY(180deg)]" : ""
-              }`}
-              style={{ transformStyle: "preserve-3d", aspectRatio: "3/2" }}
-            >
-              <Card
-                className="absolute inset-0 flex items-center justify-center p-8 text-center"
-                style={{ backfaceVisibility: "hidden" }}
-              >
-                <div>
-                  <p className="text-sm text-muted-foreground mb-4">Question</p>
-                  <p className="text-2xl font-semibold">{card.front}</p>
-                  <p className="text-sm text-muted-foreground mt-8">Click to reveal answer</p>
-                </div>
-              </Card>
-              
-              <Card
-                className="absolute inset-0 flex items-center justify-center p-8 text-center bg-primary/5"
-                style={{
-                  backfaceVisibility: "hidden",
-                  transform: "rotateY(180deg)",
-                }}
-              >
-                <div>
-                  <p className="text-sm text-muted-foreground mb-4">Answer</p>
-                  <p className="text-2xl font-semibold">{card.back}</p>
-                </div>
-              </Card>
+            <div className="text-center px-8">
+              <p className="text-sm text-muted-foreground mb-4">{isFlipped ? "Answer" : "Question"}</p>
+              <p className="text-2xl font-semibold">{isFlipped ? card.back : card.front}</p>
             </div>
-          </div>
+            <p className="text-xs text-muted-foreground mt-8">Click to flip</p>
+          </Card>
         </div>
 
-        <div className="flex items-center justify-center gap-4">
+        <div className="flex justify-between items-center gap-4">
           <Button
             variant="outline"
             size="icon"
@@ -279,18 +139,18 @@ export default function Flashcards() {
             disabled={currentCard === 0}
             data-testid="button-previous"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-4 w-4" />
           </Button>
-          
+
           <Button
             variant="outline"
             size="icon"
             onClick={() => setIsFlipped(!isFlipped)}
             data-testid="button-flip"
           >
-            <RotateCw className="h-5 w-5" />
+            <RotateCw className="h-4 w-4" />
           </Button>
-          
+
           <Button
             variant="outline"
             size="icon"
@@ -298,19 +158,16 @@ export default function Flashcards() {
             disabled={currentCard === flashcards.length - 1}
             data-testid="button-next"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-4 w-4" />
           </Button>
-        </div>
 
-        <div className="flex justify-center gap-2 mt-6">
-          {flashcards.map((_, index) => (
-            <div
-              key={index}
-              className={`w-2 h-2 rounded-full ${
-                index === currentCard ? "bg-primary" : "bg-muted"
-              }`}
-            />
-          ))}
+          <Button
+            onClick={handleReset}
+            className="flex-1"
+            data-testid="button-reset"
+          >
+            Create New Deck
+          </Button>
         </div>
       </div>
     </div>

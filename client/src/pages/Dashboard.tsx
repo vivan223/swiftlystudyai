@@ -80,7 +80,6 @@ export default function Dashboard() {
       quiz_completed: "Completed a quiz",
       flashcard_created: "Created flashcards",
       text_summary_created: "Summarized text",
-      pdf_summary_created: "Summarized a PDF",
     };
     return labels[type] || "Study activity";
   };
@@ -93,7 +92,6 @@ export default function Dashboard() {
       case "flashcard_created":
         return BookMarked;
       case "text_summary_created":
-      case "pdf_summary_created":
         return FileText;
       default:
         return MessageSquare;

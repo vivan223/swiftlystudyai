@@ -6,9 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Zap, CheckCircle2, XCircle, Upload, FileText } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Zap, CheckCircle2, XCircle } from "lucide-react";
 
 type Question = {
   question: string;
@@ -17,8 +15,6 @@ type Question = {
 };
 
 export default function QuizGenerator() {
-  const { toast } = useToast();
-  
   const [topic, setTopic] = useState("");
   const [numQuestions, setNumQuestions] = useState("5");
   const [quizStarted, setQuizStarted] = useState(false);
@@ -26,15 +22,8 @@ export default function QuizGenerator() {
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
   const [score, setScore] = useState(0);
-  
-
   const [isGenerating, setIsGenerating] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
-
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [pdfFileName, setPdfFileName] = useState("");
-  const [isGeneratingFromPdf, setIsGeneratingFromPdf] = useState(false);
-
 
   const handleGenerate = async () => {
     if (!topic.trim()) return;
@@ -95,69 +84,8 @@ export default function QuizGenerator() {
     setShowResult(false);
     setTopic("");
     setSelectedAnswer(null);
-    setPdfFile(null);
-    setPdfFileName("");
     setQuestions([]);
   };
-
-  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
-      if (selectedFile.type !== "application/pdf") {
-        toast({
-          title: "Invalid file type",
-          description: "Please select a PDF file",
-          variant: "destructive",
-        });
-        return;
-      }
-      setPdfFile(selectedFile);
-      setPdfFileName(selectedFile.name);
-    }
-  };
-
-  const handleGenerateFromPdf = async () => {
-    if (!pdfFile) return;
-
-    setIsGeneratingFromPdf(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", pdfFile);
-      formData.append("numQuestions", numQuestions);
-
-      const response = await fetch("/api/quiz/generate-from-pdf", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to generate quiz from PDF");
-      }
-
-      const data = await response.json();
-      const generatedQuestions: Question[] = data.questions.map((q: any) => ({
-        question: q.question,
-        options: q.options,
-        correctAnswer: q.correctAnswer,
-      }));
-
-      setQuestions(generatedQuestions);
-      setQuizStarted(true);
-      setCurrentQuestion(0);
-      setScore(0);
-      setShowResult(false);
-    } catch (error) {
-      console.error("Error generating quiz from PDF:", error);
-      toast({
-        title: "Error",
-        description: "Failed to generate quiz from PDF. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsGeneratingFromPdf(false);
-    }
-  };
-
 
   if (showResult) {
     return (
@@ -198,119 +126,53 @@ export default function QuizGenerator() {
             <p className="text-muted-foreground">Create custom quizzes on any topic</p>
           </div>
 
-          <Tabs defaultValue="topic" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="topic" data-testid="tab-topic">
+          <Card className="p-6">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="topic">Topic or Subject</Label>
+                <Input
+                  id="topic"
+                  placeholder="e.g., World History, Biology, Mathematics"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  data-testid="input-topic"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="questions">Number of Questions</Label>
+                <Input
+                  id="questions"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={numQuestions}
+                  onChange={(e) => setNumQuestions(e.target.value)}
+                  data-testid="input-num-questions"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="context">Additional Context (Optional)</Label>
+                <Textarea
+                  id="context"
+                  placeholder="Add any specific areas you want to focus on..."
+                  className="min-h-[100px]"
+                  data-testid="input-context"
+                />
+              </div>
+
+              <Button
+                className="w-full"
+                onClick={handleGenerate}
+                disabled={!topic.trim() || isGenerating}
+                data-testid="button-generate"
+              >
                 <Zap className="h-4 w-4 mr-2" />
-                Topic
-              </TabsTrigger>
-              <TabsTrigger value="pdf" data-testid="tab-pdf">
-                <FileText className="h-4 w-4 mr-2" />
-                PDF
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="topic" className="mt-6">
-              <Card className="p-6">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="topic">Topic or Subject</Label>
-                    <Input
-                      id="topic"
-                      placeholder="e.g., World History, Biology, Mathematics"
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      data-testid="input-topic"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="questions">Number of Questions</Label>
-                    <Input
-                      id="questions"
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={numQuestions}
-                      onChange={(e) => setNumQuestions(e.target.value)}
-                      data-testid="input-num-questions"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="context">Additional Context (Optional)</Label>
-                    <Textarea
-                      id="context"
-                      placeholder="Add any specific areas you want to focus on..."
-                      className="min-h-[100px]"
-                      data-testid="input-context"
-                    />
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={handleGenerate}
-                    disabled={!topic.trim() || isGenerating}
-                    data-testid="button-generate"
-                  >
-                    <Zap className="h-4 w-4 mr-2" />
-                    {isGenerating ? "Generating..." : "Generate Quiz"}
-                  </Button>
-                </div>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="pdf" className="mt-6">
-              <Card className="p-6">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="pdf-file">Upload PDF</Label>
-                    <input
-                      id="pdf-file"
-                      type="file"
-                      accept=".pdf"
-                      onChange={handlePdfChange}
-                      data-testid="input-pdf"
-                      className="block w-full text-sm text-muted-foreground
-                        file:mr-4 file:py-2 file:px-4
-                        file:rounded-md file:border-0
-                        file:text-sm file:font-semibold
-                        file:bg-primary file:text-primary-foreground
-                        hover:file:bg-primary/90
-                        cursor-pointer"
-                    />
-                    {pdfFileName && (
-                      <p className="text-sm text-muted-foreground mt-2">Selected: {pdfFileName}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="pdf-questions">Number of Questions</Label>
-                    <Input
-                      id="pdf-questions"
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={numQuestions}
-                      onChange={(e) => setNumQuestions(e.target.value)}
-                      data-testid="input-pdf-num-questions"
-                    />
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={handleGenerateFromPdf}
-                    disabled={!pdfFile || isGeneratingFromPdf}
-                    data-testid="button-generate-from-pdf"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    {isGeneratingFromPdf ? "Generating..." : "Generate Quiz from PDF"}
-                  </Button>
-                </div>
-              </Card>
-            </TabsContent>
-
-          </Tabs>
+                {isGenerating ? "Generating..." : "Generate Quiz"}
+              </Button>
+            </div>
+          </Card>
         </div>
       </div>
     );

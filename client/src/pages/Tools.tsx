@@ -30,7 +30,7 @@ const tools = [
   {
     icon: FileText,
     title: "Summarizer",
-    description: "Summarize text and PDF documents into concise, digestible summaries for faster learning.",
+    description: "Summarize text into concise, digestible summaries for faster learning.",
     href: "/summarizer",
     testId: "button-tool-summarizer",
   },
