@@ -32,7 +32,16 @@ export function Hero() {
                   Start Learning Free
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="text-base" data-testid="button-see-demo">
+              <Button 
+                size="lg" 
+                variant="outline" 
+                className="text-base" 
+                data-testid="button-see-demo"
+                onClick={() => {
+                  const element = document.getElementById("how-it-works");
+                  element?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
                 See How It Works
               </Button>
             </div>
