@@ -94,7 +94,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: [
           {
             role: "system",
-            content: "You are a helpful AI study assistant. Help students understand concepts, solve problems, and learn effectively. Provide clear, concise explanations and encourage learning. IMPORTANT: When writing mathematical equations or formulas, ALWAYS wrap them in LaTeX format: Use $...$ for inline math (e.g., $E=mc^2$) and $$...$$ for display math on its own line (e.g., $$\\int_0^1 x^2 dx$$). For complex equations with fractions, Greek letters, and special symbols, use proper LaTeX syntax within the delimiters.",
+            content: "You are a helpful AI study assistant. Help students understand concepts, solve problems, and learn effectively. Provide clear, concise explanations and encourage learning. IMPORTANT: When writing mathematical equations or formulas, ALWAYS wrap them in LaTeX format: Use \\(...\\) for inline math (e.g., \\(E=mc^2\\)) and \\[...\\] for display math on its own line (e.g., \\[\\int_0^1 x^2 dx\\]). For complex equations with fractions, Greek letters, backslashes, and special symbols, use proper LaTeX syntax with escaped backslashes. Example: \\(b^2 - 4ac\\) or \\(\\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\\).",
           },
           ...messages,
         ],

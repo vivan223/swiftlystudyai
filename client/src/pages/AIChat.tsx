@@ -24,8 +24,8 @@ const renderMathContent = (text: string) => {
   const elements: any[] = [];
   let keyCounter = 0;
   
-  // First, find all math expressions (both display and inline)
-  const mathRegex = /(\$\$[\s\S]*?\$\$|\$[^\$]*\$)/g;
+  // Find all math expressions: $$...$$, $...$, \(...\), and \[...\]
+  const mathRegex = /(\$\$[\s\S]*?\$\$|\\!\[[\s\S]*?\]|\\?\([\s\S]*?\)|\\?\{[\s\S]*?\}|\$[^\$]*\$)/g;
   let lastIndex = 0;
   let match;
   
@@ -41,22 +41,38 @@ const renderMathContent = (text: string) => {
     }
     
     const fullMatch = match[0];
+    let mathContent = "";
+    let isDisplay = false;
     
-    // Check if it's display math ($$...$$) or inline math ($...$)
+    // Determine math type and extract content
     if (fullMatch.startsWith("$$") && fullMatch.endsWith("$$")) {
-      // Display math
-      const mathContent = fullMatch.slice(2, -2);
-      elements.push(
-        <div key={`display-${keyCounter++}`} className="my-2 flex justify-center">
-          <BlockMath math={mathContent} />
-        </div>
-      );
-    } else {
-      // Inline math
-      const mathContent = fullMatch.slice(1, -1);
-      elements.push(
-        <InlineMath key={`inline-${keyCounter++}`} math={mathContent} />
-      );
+      // Display math: $$...$$
+      mathContent = fullMatch.slice(2, -2);
+      isDisplay = true;
+    } else if (fullMatch.startsWith("\\[") && fullMatch.endsWith("\\]")) {
+      // Display math: \[...\]
+      mathContent = fullMatch.slice(2, -2);
+      isDisplay = true;
+    } else if (fullMatch.startsWith("\\(") && fullMatch.endsWith("\\)")) {
+      // Inline math: \(...\)
+      mathContent = fullMatch.slice(2, -2);
+    } else if (fullMatch.startsWith("$") && fullMatch.endsWith("$")) {
+      // Inline math: $...$
+      mathContent = fullMatch.slice(1, -1);
+    }
+    
+    if (mathContent) {
+      if (isDisplay) {
+        elements.push(
+          <div key={`display-${keyCounter++}`} className="my-2 flex justify-center">
+            <BlockMath math={mathContent} />
+          </div>
+        );
+      } else {
+        elements.push(
+          <InlineMath key={`inline-${keyCounter++}`} math={mathContent} />
+        );
+      }
     }
     
     lastIndex = match.index + fullMatch.length;
