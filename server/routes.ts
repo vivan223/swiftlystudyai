@@ -235,7 +235,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PDF summarization
+  // PDF operations
   const upload = multer({ storage: multer.memoryStorage() });
   
   app.post("/api/pdf-summarize", upload.single("file"), async (req: Request<{}, any, any, any, { file: any }>, res) => {
@@ -283,6 +283,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("PDF summarization error:", error);
       res.status(500).json({ error: "Failed to summarize PDF" });
+    }
+  });
+
+  // Quiz generation from PDF
+  app.post("/api/quiz/generate-from-pdf", upload.single("file"), async (req: Request<{}, any, any, any, { file: any }>, res) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ error: "PDF file is required" });
+        return;
+      }
+
+      const pdfData = await (pdfParse as any).default(req.file.buffer);
+      const pdfText = pdfData.text;
+
+      if (!pdfText || pdfText.trim().length === 0) {
+        res.status(400).json({ error: "Could not extract text from PDF" });
+        return;
+      }
+
+      const numQuestions = req.body.numQuestions || 5;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a quiz generator. Generate multiple choice questions based on the provided text with 4 options each. Return only valid JSON in this exact format: {\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0}]} where correctAnswer is the index (0-3) of the correct option.",
+          },
+          {
+            role: "user",
+            content: `Generate ${numQuestions} multiple choice questions based on this text:\n\n${pdfText}`,
+          },
+        ],
+        response_format: { type: "json_object" },
+      });
+
+      const response = JSON.parse(completion.choices[0].message.content || "{}");
+      const questions = response.questions || [];
+
+      const quiz = await storage.createQuiz({ topic: req.file.originalname });
+
+      for (const q of questions) {
+        await storage.createQuizQuestion({
+          quizId: quiz.id,
+          question: q.question,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+        });
+      }
+
+      await storage.logActivity({ activityType: "quiz_created" });
+
+      const quizQuestions = await storage.getQuizQuestions(quiz.id);
+
+      res.json({ quiz, questions: quizQuestions });
+    } catch (error) {
+      console.error("Quiz generation from PDF error:", error);
+      res.status(500).json({ error: "Failed to generate quiz from PDF" });
+    }
+  });
+
+  // Flashcards generation from PDF
+  app.post("/api/flashcards/generate-from-pdf", upload.single("file"), async (req: Request<{}, any, any, any, { file: any }>, res) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ error: "PDF file is required" });
+        return;
+      }
+
+      const pdfData = await (pdfParse as any).default(req.file.buffer);
+      const pdfText = pdfData.text;
+
+      if (!pdfText || pdfText.trim().length === 0) {
+        res.status(400).json({ error: "Could not extract text from PDF" });
+        return;
+      }
+
+      const numCards = req.body.numCards || 10;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a flashcard creator. Create flashcard Q&A pairs based on the provided text. Return only valid JSON in this exact format: {\"flashcards\": [{\"front\": \"question\", \"back\": \"answer\"}]}",
+          },
+          {
+            role: "user",
+            content: `Create ${numCards} flashcard pairs from this text. Make them concise and study-friendly:\n\n${pdfText}`,
+          },
+        ],
+        response_format: { type: "json_object" },
+      });
+
+      const responseData = JSON.parse(completion.choices[0].message.content || "{}");
+      const flashcardPairs = responseData.flashcards || [];
+
+      const deck = await storage.createFlashcardDeck({ topic: req.file.originalname });
+
+      for (const card of flashcardPairs) {
+        await storage.createFlashcard({
+          deckId: deck.id,
+          front: card.front,
+          back: card.back,
+        });
+      }
+
+      await storage.logActivity({ activityType: "flashcard_created" });
+
+      const allFlashcards = await storage.getFlashcards(deck.id);
+
+      res.json({ deck, flashcards: allFlashcards });
+    } catch (error) {
+      console.error("Flashcards generation from PDF error:", error);
+      res.status(500).json({ error: "Failed to generate flashcards from PDF" });
     }
   });
 

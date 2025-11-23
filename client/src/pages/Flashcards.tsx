@@ -4,7 +4,9 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChevronLeft, ChevronRight, RotateCw, BookMarked, Upload, FileText } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 type Flashcard = {
   front: string;
@@ -12,12 +14,18 @@ type Flashcard = {
 };
 
 export default function Flashcards() {
+  const { toast } = useToast();
+  
   const [topic, setTopic] = useState("");
   const [deckCreated, setDeckCreated] = useState(false);
   const [currentCard, setCurrentCard] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
+
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfFileName, setPdfFileName] = useState("");
+  const [isCreatingFromPdf, setIsCreatingFromPdf] = useState(false);
 
   const handleCreate = async () => {
     if (!topic.trim()) return;
@@ -59,6 +67,59 @@ export default function Flashcards() {
     }
   };
 
+  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+      if (selectedFile.type !== "application/pdf") {
+        toast({
+          title: "Invalid file type",
+          description: "Please select a PDF file",
+          variant: "destructive",
+        });
+        return;
+      }
+      setPdfFile(selectedFile);
+      setPdfFileName(selectedFile.name);
+    }
+  };
+
+  const handleCreateFromPdf = async () => {
+    if (!pdfFile) return;
+
+    setIsCreatingFromPdf(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", pdfFile);
+      formData.append("numCards", "10");
+
+      const response = await fetch("/api/flashcards/generate-from-pdf", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate flashcards from PDF");
+      }
+
+      const data = await response.json();
+      setFlashcards(data.flashcards);
+      setDeckCreated(true);
+      toast({
+        title: "Success",
+        description: "Flashcards generated from PDF successfully",
+      });
+    } catch (error) {
+      console.error("Error generating flashcards from PDF:", error);
+      toast({
+        title: "Error",
+        description: "Failed to generate flashcards from PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingFromPdf(false);
+    }
+  };
+
   if (!deckCreated) {
     return (
       <div className="min-h-screen bg-background">
@@ -69,29 +130,82 @@ export default function Flashcards() {
             <p className="text-muted-foreground">Generate flashcards for any topic</p>
           </div>
 
-          <Card className="p-6">
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="topic">Topic or Subject</Label>
-                <Input
-                  id="topic"
-                  placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  data-testid="input-topic"
-                />
-              </div>
+          <Tabs defaultValue="topic" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="topic" data-testid="tab-topic">
+                <BookMarked className="h-4 w-4 mr-2" />
+                Topic
+              </TabsTrigger>
+              <TabsTrigger value="pdf" data-testid="tab-pdf">
+                <FileText className="h-4 w-4 mr-2" />
+                PDF
+              </TabsTrigger>
+            </TabsList>
 
-              <Button
-                className="w-full"
-                onClick={handleCreate}
-                disabled={!topic.trim() || isCreating}
-                data-testid="button-create"
-              >
-                {isCreating ? "Creating..." : "Create Flashcard Deck"}
-              </Button>
-            </div>
-          </Card>
+            <TabsContent value="topic" className="mt-6">
+              <Card className="p-6">
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="topic">Topic or Subject</Label>
+                    <Input
+                      id="topic"
+                      placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                      data-testid="input-topic"
+                    />
+                  </div>
+
+                  <Button
+                    className="w-full"
+                    onClick={handleCreate}
+                    disabled={!topic.trim() || isCreating}
+                    data-testid="button-create"
+                  >
+                    <BookMarked className="h-4 w-4 mr-2" />
+                    {isCreating ? "Creating..." : "Create Flashcard Deck"}
+                  </Button>
+                </div>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="pdf" className="mt-6">
+              <Card className="p-6">
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="pdf-file">Upload PDF</Label>
+                    <input
+                      id="pdf-file"
+                      type="file"
+                      accept=".pdf"
+                      onChange={handlePdfChange}
+                      data-testid="input-pdf"
+                      className="block w-full text-sm text-muted-foreground
+                        file:mr-4 file:py-2 file:px-4
+                        file:rounded-md file:border-0
+                        file:text-sm file:font-semibold
+                        file:bg-primary file:text-primary-foreground
+                        hover:file:bg-primary/90
+                        cursor-pointer"
+                    />
+                    {pdfFileName && (
+                      <p className="text-sm text-muted-foreground mt-2">Selected: {pdfFileName}</p>
+                    )}
+                  </div>
+
+                  <Button
+                    className="w-full"
+                    onClick={handleCreateFromPdf}
+                    disabled={!pdfFile || isCreatingFromPdf}
+                    data-testid="button-create-from-pdf"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    {isCreatingFromPdf ? "Creating..." : "Create Flashcards from PDF"}
+                  </Button>
+                </div>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     );
