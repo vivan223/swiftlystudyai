@@ -40,6 +40,24 @@ const SummaryDisplay = ({ text }: { text: string }) => {
       continue;
     }
 
+    // Check for headings (# ## ###)
+    const headingMatch = trimmed.match(/^(#{1,6})\s+(.*)/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const content = headingMatch[2];
+      const HeadingTag = `h${Math.min(level + 1, 6)}` as keyof JSX.IntrinsicElements;
+      
+      elements.push(
+        <HeadingTag key={`heading-${i}`} className={`font-semibold my-3 ${
+          level === 1 ? 'text-lg' : level === 2 ? 'text-base' : 'text-sm'
+        }`}>
+          {formatTextWithBold(content)}
+        </HeadingTag>
+      );
+      i++;
+      continue;
+    }
+
     // Check for unordered list
     if (/^[\s]*[-•*]\s+/.test(line)) {
       const listItems = [];
