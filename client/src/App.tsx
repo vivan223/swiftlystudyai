@@ -7,8 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
 import AIChat from "@/pages/AIChat";
-import QuizGenerator from "@/pages/QuizGenerator";
-import Flashcards from "@/pages/Flashcards";
+import QuizAndFlashcards from "@/pages/QuizAndFlashcards";
 import Summarizer from "@/pages/Summarizer";
 import Tools from "@/pages/Tools";
 import NotFound from "@/pages/not-found";
@@ -19,8 +18,8 @@ function Router() {
       <Route path="/" component={Landing} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/chat" component={AIChat} />
-      <Route path="/quiz" component={QuizGenerator} />
-      <Route path="/flashcards" component={Flashcards} />
+      <Route path="/quiz" component={QuizAndFlashcards} />
+      <Route path="/flashcards" component={QuizAndFlashcards} />
       <Route path="/summarizer" component={Summarizer} />
       <Route path="/tools" component={Tools} />
       <Route component={NotFound} />
