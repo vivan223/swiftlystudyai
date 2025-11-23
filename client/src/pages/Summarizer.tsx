@@ -15,6 +15,16 @@ const CONTEXT_SUGGESTIONS = [
   "Include examples",
 ];
 
+const formatTextWithBold = (text: string) => {
+  const parts = text.split(/(\*\*.*?\*\*)/);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return part;
+  });
+};
+
 const SummaryDisplay = ({ text }: { text: string }) => {
   const lines = text.split("\n");
   const elements = [];
@@ -48,7 +58,7 @@ const SummaryDisplay = ({ text }: { text: string }) => {
         <ul key={`list-${startIndex}`} className="list-disc list-inside space-y-1 my-2">
           {listItems.map((item, idx) => (
             <li key={idx} className="text-sm leading-relaxed">
-              {item}
+              {formatTextWithBold(item)}
             </li>
           ))}
         </ul>
@@ -74,7 +84,7 @@ const SummaryDisplay = ({ text }: { text: string }) => {
         <ol key={`list-${startIndex}`} className="list-decimal list-inside space-y-1 my-2">
           {listItems.map((item, idx) => (
             <li key={idx} className="text-sm leading-relaxed">
-              {item}
+              {formatTextWithBold(item)}
             </li>
           ))}
         </ol>
@@ -101,7 +111,7 @@ const SummaryDisplay = ({ text }: { text: string }) => {
     if (paragraphLines.length > 0) {
       elements.push(
         <p key={`para-${startIndex}`} className="text-sm leading-relaxed my-2">
-          {paragraphLines.join(" ")}
+          {formatTextWithBold(paragraphLines.join(" "))}
         </p>
       );
     }
