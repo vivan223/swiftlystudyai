@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 import multer from "multer";
-import * as pdfParseModule from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -245,7 +245,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfData = await (pdfParseModule as any)(req.file.buffer);
+      const pdfData = await PDFParse(req.file.buffer);
       const pdfText = pdfData.text;
 
       if (!pdfText || pdfText.trim().length === 0) {
@@ -294,7 +294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfData = await (pdfParseModule as any)(req.file.buffer);
+      const pdfData = await PDFParse(req.file.buffer);
       const pdfText = pdfData.text;
 
       if (!pdfText || pdfText.trim().length === 0) {
@@ -352,7 +352,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfData = await (pdfParseModule as any)(req.file.buffer);
+      const pdfData = await PDFParse(req.file.buffer);
       const pdfText = pdfData.text;
 
       if (!pdfText || pdfText.trim().length === 0) {
