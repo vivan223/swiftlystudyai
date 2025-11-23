@@ -22,31 +22,78 @@ type ChatSession = {
 
 const renderMathContent = (text: string) => {
   // Split by display math ($$...$$) first
-  const displayMathParts = text.split(/(\$\$[\s\S]*?\$\$)/);
+  const displayMathRegex = /\$\$([\s\S]*?)\$\$/g;
+  const inlineMathRegex = /\$([^\$]*?)\$/g;
   
-  return displayMathParts.map((part, idx) => {
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      // Display math
-      const math = part.slice(2, -2);
-      return (
-        <div key={idx} className="my-2">
-          <BlockMath math={math} />
-        </div>
-      );
+  let lastIndex = 0;
+  const elements: any[] = [];
+  let displayMatch;
+  
+  // First find all display math blocks
+  const displayMatches: Array<{ start: number; end: number; math: string }> = [];
+  while ((displayMatch = displayMathRegex.exec(text)) !== null) {
+    displayMatches.push({
+      start: displayMatch.index,
+      end: displayMatch.index + displayMatch[0].length,
+      math: displayMatch[1],
+    });
+  }
+  
+  // Sort by start position
+  displayMatches.sort((a, b) => a.start - b.start);
+  
+  // Process text with display math blocks
+  lastIndex = 0;
+  for (const match of displayMatches) {
+    // Add text before this math block
+    if (lastIndex < match.start) {
+      const beforeText = text.slice(lastIndex, match.start);
+      // Now process inline math in this text
+      processInlineMath(beforeText, elements);
     }
     
-    // Now split by inline math ($...$)
-    const inlineMathParts = part.split(/(\$(?!\$)[\s\S]*?\$(?!\$))/);
+    // Add the display math block
+    elements.push(
+      <div key={`display-${match.start}`} className="my-2">
+        <BlockMath math={match.math} />
+      </div>
+    );
     
-    return inlineMathParts.map((subPart, subIdx) => {
-      if (subPart.startsWith("$") && subPart.endsWith("$") && !subPart.startsWith("$$")) {
-        // Inline math
-        const math = subPart.slice(1, -1);
-        return <InlineMath key={`${idx}-${subIdx}`} math={math} />;
-      }
-      return subPart;
-    });
-  });
+    lastIndex = match.end;
+  }
+  
+  // Add remaining text
+  if (lastIndex < text.length) {
+    const remainingText = text.slice(lastIndex);
+    processInlineMath(remainingText, elements);
+  }
+  
+  return elements.length > 0 ? elements : <span>{text}</span>;
+};
+
+const processInlineMath = (text: string, elements: any[]) => {
+  const inlineMathRegex = /\$([^\$]+?)\$/g;
+  let lastIndex = 0;
+  let inlineMatch;
+  
+  while ((inlineMatch = inlineMathRegex.exec(text)) !== null) {
+    // Add text before this inline math
+    if (lastIndex < inlineMatch.index) {
+      elements.push(text.slice(lastIndex, inlineMatch.index));
+    }
+    
+    // Add the inline math
+    elements.push(
+      <InlineMath key={`inline-${inlineMatch.index}`} math={inlineMatch[1]} />
+    );
+    
+    lastIndex = inlineMatch.index + inlineMatch[0].length;
+  }
+  
+  // Add remaining text
+  if (lastIndex < text.length) {
+    elements.push(text.slice(lastIndex));
+  }
 };
 
 export default function AIChat() {
