@@ -21,79 +21,58 @@ type ChatSession = {
 };
 
 const renderMathContent = (text: string) => {
-  // Split by display math ($$...$$) first
-  const displayMathRegex = /\$\$([\s\S]*?)\$\$/g;
-  const inlineMathRegex = /\$([^\$]*?)\$/g;
-  
-  let lastIndex = 0;
   const elements: any[] = [];
-  let displayMatch;
+  let keyCounter = 0;
   
-  // First find all display math blocks
-  const displayMatches: Array<{ start: number; end: number; math: string }> = [];
-  while ((displayMatch = displayMathRegex.exec(text)) !== null) {
-    displayMatches.push({
-      start: displayMatch.index,
-      end: displayMatch.index + displayMatch[0].length,
-      math: displayMatch[1],
-    });
-  }
+  // First, find all math expressions (both display and inline)
+  const mathRegex = /(\$\$[\s\S]*?\$\$|\$[^\$]*\$)/g;
+  let lastIndex = 0;
+  let match;
   
-  // Sort by start position
-  displayMatches.sort((a, b) => a.start - b.start);
-  
-  // Process text with display math blocks
-  lastIndex = 0;
-  for (const match of displayMatches) {
+  while ((match = mathRegex.exec(text)) !== null) {
     // Add text before this math block
-    if (lastIndex < match.start) {
-      const beforeText = text.slice(lastIndex, match.start);
-      // Now process inline math in this text
-      processInlineMath(beforeText, elements);
+    if (lastIndex < match.index) {
+      const beforeText = text.slice(lastIndex, match.index);
+      if (beforeText.trim()) {
+        elements.push(
+          <span key={`text-${keyCounter++}`}>{beforeText}</span>
+        );
+      }
     }
     
-    // Add the display math block
-    elements.push(
-      <div key={`display-${match.start}`} className="my-2">
-        <BlockMath math={match.math} />
-      </div>
-    );
+    const fullMatch = match[0];
     
-    lastIndex = match.end;
+    // Check if it's display math ($$...$$) or inline math ($...$)
+    if (fullMatch.startsWith("$$") && fullMatch.endsWith("$$")) {
+      // Display math
+      const mathContent = fullMatch.slice(2, -2);
+      elements.push(
+        <div key={`display-${keyCounter++}`} className="my-2 flex justify-center">
+          <BlockMath math={mathContent} />
+        </div>
+      );
+    } else {
+      // Inline math
+      const mathContent = fullMatch.slice(1, -1);
+      elements.push(
+        <InlineMath key={`inline-${keyCounter++}`} math={mathContent} />
+      );
+    }
+    
+    lastIndex = match.index + fullMatch.length;
   }
   
   // Add remaining text
   if (lastIndex < text.length) {
     const remainingText = text.slice(lastIndex);
-    processInlineMath(remainingText, elements);
-  }
-  
-  return elements.length > 0 ? elements : <span>{text}</span>;
-};
-
-const processInlineMath = (text: string, elements: any[]) => {
-  const inlineMathRegex = /\$([^\$]+?)\$/g;
-  let lastIndex = 0;
-  let inlineMatch;
-  
-  while ((inlineMatch = inlineMathRegex.exec(text)) !== null) {
-    // Add text before this inline math
-    if (lastIndex < inlineMatch.index) {
-      elements.push(text.slice(lastIndex, inlineMatch.index));
+    if (remainingText.trim()) {
+      elements.push(
+        <span key={`text-${keyCounter++}`}>{remainingText}</span>
+      );
     }
-    
-    // Add the inline math
-    elements.push(
-      <InlineMath key={`inline-${inlineMatch.index}`} math={inlineMatch[1]} />
-    );
-    
-    lastIndex = inlineMatch.index + inlineMatch[0].length;
   }
   
-  // Add remaining text
-  if (lastIndex < text.length) {
-    elements.push(text.slice(lastIndex));
-  }
+  return elements.length > 0 ? <>{elements}</> : <span>{text}</span>;
 };
 
 export default function AIChat() {
