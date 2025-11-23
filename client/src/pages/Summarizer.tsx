@@ -15,6 +15,105 @@ const CONTEXT_SUGGESTIONS = [
   "Include examples",
 ];
 
+const SummaryDisplay = ({ text }: { text: string }) => {
+  const lines = text.split("\n");
+  const elements = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    // Skip empty lines
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // Check for unordered list
+    if (/^[\s]*[-•*]\s+/.test(line)) {
+      const listItems = [];
+      const startIndex = i;
+      while (i < lines.length) {
+        const currentLine = lines[i];
+        const match = currentLine.match(/^[\s]*[-•*]\s+(.*)/);
+        if (match) {
+          listItems.push(match[1]);
+          i++;
+        } else {
+          break;
+        }
+      }
+      elements.push(
+        <ul key={`list-${startIndex}`} className="list-disc list-inside space-y-1 my-2">
+          {listItems.map((item, idx) => (
+            <li key={idx} className="text-sm leading-relaxed">
+              {item}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Check for ordered list
+    if (/^[\s]*\d+\.\s+/.test(line)) {
+      const listItems = [];
+      const startIndex = i;
+      while (i < lines.length) {
+        const currentLine = lines[i];
+        const match = currentLine.match(/^[\s]*\d+\.\s+(.*)/);
+        if (match) {
+          listItems.push(match[1]);
+          i++;
+        } else {
+          break;
+        }
+      }
+      elements.push(
+        <ol key={`list-${startIndex}`} className="list-decimal list-inside space-y-1 my-2">
+          {listItems.map((item, idx) => (
+            <li key={idx} className="text-sm leading-relaxed">
+              {item}
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Regular paragraph
+    const paragraphLines = [];
+    const startIndex = i;
+    while (i < lines.length) {
+      const currentLine = lines[i].trim();
+      if (!currentLine) {
+        i++;
+        break;
+      }
+      if (/^[\s]*[-•*\d.]\s+/.test(lines[i])) {
+        break;
+      }
+      paragraphLines.push(currentLine);
+      i++;
+    }
+
+    if (paragraphLines.length > 0) {
+      elements.push(
+        <p key={`para-${startIndex}`} className="text-sm leading-relaxed my-2">
+          {paragraphLines.join(" ")}
+        </p>
+      );
+    }
+  }
+
+  return elements.length > 0 ? (
+    <div className="space-y-2">{elements}</div>
+  ) : (
+    <p className="text-sm leading-relaxed">{text}</p>
+  );
+};
+
 export default function Summarizer() {
   const [inputText, setInputText] = useState("");
   const [contextRequests, setContextRequests] = useState<string[]>([]);
@@ -180,10 +279,8 @@ export default function Summarizer() {
                 <Label>Summary</Label>
               </div>
               {textSummary ? (
-                <div className="min-h-[400px]">
-                  <p className="text-sm leading-relaxed" data-testid="text-summary">
-                    {textSummary}
-                  </p>
+                <div className="min-h-[400px]" data-testid="text-summary">
+                  <SummaryDisplay text={textSummary} />
                 </div>
               ) : (
                 <div className="min-h-[400px] flex items-center justify-center">
