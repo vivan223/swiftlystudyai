@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, Bot, User, Trash2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { InlineMath, BlockMath } from "react-katex";
+import "katex/dist/katex.min.css";
 
 type Message = {
   id: string;
@@ -16,6 +18,35 @@ type ChatSession = {
   id: string;
   title: string;
   createdAt: string;
+};
+
+const renderMathContent = (text: string) => {
+  // Split by display math ($$...$$) first
+  const displayMathParts = text.split(/(\$\$[\s\S]*?\$\$)/);
+  
+  return displayMathParts.map((part, idx) => {
+    if (part.startsWith("$$") && part.endsWith("$$")) {
+      // Display math
+      const math = part.slice(2, -2);
+      return (
+        <div key={idx} className="my-2">
+          <BlockMath math={math} />
+        </div>
+      );
+    }
+    
+    // Now split by inline math ($...$)
+    const inlineMathParts = part.split(/(\$(?!\$)[\s\S]*?\$(?!\$))/);
+    
+    return inlineMathParts.map((subPart, subIdx) => {
+      if (subPart.startsWith("$") && subPart.endsWith("$") && !subPart.startsWith("$$")) {
+        // Inline math
+        const math = subPart.slice(1, -1);
+        return <InlineMath key={`${idx}-${subIdx}`} math={math} />;
+      }
+      return subPart;
+    });
+  });
 };
 
 export default function AIChat() {
@@ -299,7 +330,9 @@ export default function AIChat() {
                               : "bg-muted"
                           }`}
                         >
-                          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                          <div className="text-sm whitespace-pre-wrap">
+                            {renderMathContent(message.content)}
+                          </div>
                         </div>
                         {message.role === "user" && (
                           <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
