@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Sparkles, Upload, Video } from "lucide-react";
+import { FileText, Sparkles, Upload, Video, Keyboard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Summarizer() {
@@ -151,7 +151,7 @@ export default function Summarizer() {
         <Tabs defaultValue="text" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="text" data-testid="tab-text-summarizer">
-              <FileText className="h-4 w-4 mr-2" />
+              <Keyboard className="h-4 w-4 mr-2" />
               Text
             </TabsTrigger>
             <TabsTrigger value="pdf" data-testid="tab-pdf-summarizer">
