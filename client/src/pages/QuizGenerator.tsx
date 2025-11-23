@@ -262,19 +262,43 @@ export default function QuizGenerator() {
                         </Badge>
                       </div>
                       <div className="space-y-2 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Your answer: </span>
-                          <span className={result.isCorrect ? "text-green-700 dark:text-green-400 font-medium" : "text-destructive font-medium"}>
-                            {result.userAnswer}
-                          </span>
-                        </div>
-                        {!result.isCorrect && (
-                          <div>
-                            <span className="text-muted-foreground">Correct answer: </span>
-                            <span className="text-green-700 dark:text-green-400 font-medium">
-                              {result.correctAnswer}
-                            </span>
-                          </div>
+                        {result.type === "true-false" ? (
+                          <>
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground">You answered:</span>
+                              <Badge 
+                                variant={result.userAnswer === "True" ? "default" : "secondary"}
+                                className={`${result.isCorrect ? "bg-green-600 hover:bg-green-700" : "bg-orange-600 hover:bg-orange-700"}`}
+                              >
+                                {result.userAnswer}
+                              </Badge>
+                            </div>
+                            {!result.isCorrect && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-muted-foreground">Correct answer:</span>
+                                <Badge variant="default" className="bg-green-600">
+                                  {result.correctAnswer}
+                                </Badge>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <span className="text-muted-foreground">Your answer: </span>
+                              <span className={result.isCorrect ? "text-green-700 dark:text-green-400 font-medium" : "text-destructive font-medium"}>
+                                {result.userAnswer}
+                              </span>
+                            </div>
+                            {!result.isCorrect && (
+                              <div>
+                                <span className="text-muted-foreground">Correct answer: </span>
+                                <span className="text-green-700 dark:text-green-400 font-medium">
+                                  {result.correctAnswer}
+                                </span>
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
