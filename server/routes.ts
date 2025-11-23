@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 import multer from "multer";
-import { PDFParse } from "pdf-parse";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -245,8 +245,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfData = await PDFParse(req.file.buffer);
-      const pdfText = pdfData.text;
+      const pdf = pdfjsLib as any;
+      const pdfDoc = await pdf.getDocument({ data: req.file.buffer }).promise;
+      let pdfText = "";
+      for (let i = 1; i <= pdfDoc.numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        const textContent = await page.getTextContent();
+        pdfText += textContent.items.map((item: any) => item.str).join(" ") + "\n";
+      }
 
       if (!pdfText || pdfText.trim().length === 0) {
         res.status(400).json({ error: "Could not extract text from PDF" });
@@ -294,8 +300,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfData = await PDFParse(req.file.buffer);
-      const pdfText = pdfData.text;
+      const pdf = pdfjsLib as any;
+      const pdfDoc = await pdf.getDocument({ data: req.file.buffer }).promise;
+      let pdfText = "";
+      for (let i = 1; i <= pdfDoc.numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        const textContent = await page.getTextContent();
+        pdfText += textContent.items.map((item: any) => item.str).join(" ") + "\n";
+      }
 
       if (!pdfText || pdfText.trim().length === 0) {
         res.status(400).json({ error: "Could not extract text from PDF" });
@@ -352,8 +364,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const pdfData = await PDFParse(req.file.buffer);
-      const pdfText = pdfData.text;
+      const pdf = pdfjsLib as any;
+      const pdfDoc = await pdf.getDocument({ data: req.file.buffer }).promise;
+      let pdfText = "";
+      for (let i = 1; i <= pdfDoc.numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        const textContent = await page.getTextContent();
+        pdfText += textContent.items.map((item: any) => item.str).join(" ") + "\n";
+      }
 
       if (!pdfText || pdfText.trim().length === 0) {
         res.status(400).json({ error: "Could not extract text from PDF" });
