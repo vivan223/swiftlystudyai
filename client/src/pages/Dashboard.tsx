@@ -155,6 +155,26 @@ export default function Dashboard() {
           <p className="text-muted-foreground">Ready to continue your learning journey?</p>
         </div>
 
+        <div className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Quick Access</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {tools.map((tool, index) => {
+              const Icon = tool.icon;
+              return (
+                <Link key={index} href={tool.href}>
+                  <Card className="p-6 hover-elevate active-elevate-2 transition-all cursor-pointer h-full" data-testid={`card-tool-${index}`}>
+                    <div className={`w-12 h-12 rounded-lg ${tool.color} flex items-center justify-center mb-4`}>
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">{tool.title}</h3>
+                    <p className="text-sm text-muted-foreground">{tool.description}</p>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {displayStats.map((stat, index) => {
             const Icon = stat.icon;
@@ -172,26 +192,6 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div>
-              <h2 className="text-2xl font-semibold mb-4">Quick Access</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {tools.map((tool, index) => {
-                  const Icon = tool.icon;
-                  return (
-                    <Link key={index} href={tool.href}>
-                      <Card className="p-6 hover-elevate active-elevate-2 transition-all cursor-pointer h-full" data-testid={`card-tool-${index}`}>
-                        <div className={`w-12 h-12 rounded-lg ${tool.color} flex items-center justify-center mb-4`}>
-                          <Icon className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-lg font-semibold mb-2">{tool.title}</h3>
-                        <p className="text-sm text-muted-foreground">{tool.description}</p>
-                      </Card>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
             <Card className="p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
