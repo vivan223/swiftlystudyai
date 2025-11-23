@@ -4,22 +4,48 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Sparkles, Keyboard } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, Keyboard, X } from "lucide-react";
+
+const CONTEXT_SUGGESTIONS = [
+  "Use simpler terms",
+  "Explain in bullet points",
+  "Focus on key concepts",
+  "Make it study-friendly",
+  "Include examples",
+];
 
 export default function Summarizer() {
   const [inputText, setInputText] = useState("");
+  const [contextRequests, setContextRequests] = useState<string[]>([]);
+  const [customContext, setCustomContext] = useState("");
   const [textSummary, setTextSummary] = useState("");
   const [isTextLoading, setIsTextLoading] = useState(false);
+
+  const handleAddContext = (suggestion: string) => {
+    if (!contextRequests.includes(suggestion)) {
+      setContextRequests([...contextRequests, suggestion]);
+    }
+  };
+
+  const handleRemoveContext = (index: number) => {
+    setContextRequests(contextRequests.filter((_, i) => i !== index));
+  };
 
   const handleTextSummarize = async () => {
     if (!inputText.trim()) return;
 
     setIsTextLoading(true);
     try {
+      const allContext = [...contextRequests, customContext].filter(c => c.trim()).join(". ");
+      
       const response = await fetch("/api/summarize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: inputText }),
+        body: JSON.stringify({ 
+          text: inputText,
+          context: allContext || undefined,
+        }),
       });
 
       if (!response.ok) {
@@ -48,36 +74,106 @@ export default function Summarizer() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="p-6">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Keyboard className="h-5 w-5 text-primary" />
-                <Label>Input Text</Label>
+          <div className="space-y-6">
+            <Card className="p-6">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Keyboard className="h-5 w-5 text-primary" />
+                  <Label>Input Text</Label>
+                </div>
+                <Textarea
+                  placeholder="Paste your study materials, article, or notes here..."
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  className="min-h-[300px] resize-none"
+                  data-testid="input-text"
+                />
+                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                  <span>{inputText.length} characters</span>
+                  <span>{inputText.split(/\s+/).filter(Boolean).length} words</span>
+                </div>
               </div>
-              <Textarea
-                placeholder="Paste your study materials, article, or notes here..."
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                className="min-h-[400px] resize-none"
-                data-testid="input-text"
-              />
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>{inputText.length} characters</span>
-                <span>{inputText.split(/\s+/).filter(Boolean).length} words</span>
-              </div>
-              <Button
-                className="w-full"
-                onClick={handleTextSummarize}
-                disabled={!inputText.trim() || isTextLoading}
-                data-testid="button-summarize-text"
-              >
-                <Sparkles className="h-4 w-4 mr-2" />
-                {isTextLoading ? "Summarizing..." : "Generate Summary"}
-              </Button>
-            </div>
-          </Card>
+            </Card>
 
-          <Card className="p-6 bg-muted/30">
+            <Card className="p-6">
+              <div className="space-y-4">
+                <Label className="text-base font-semibold">Special Requests (Optional)</Label>
+                <p className="text-sm text-muted-foreground">Add instructions to customize your summary</p>
+                
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-sm font-medium mb-2">Quick Options</p>
+                    <div className="flex flex-wrap gap-2">
+                      {CONTEXT_SUGGESTIONS.map((suggestion) => (
+                        <Button
+                          key={suggestion}
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAddContext(suggestion)}
+                          disabled={contextRequests.includes(suggestion)}
+                          data-testid={`button-context-${suggestion.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          + {suggestion}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {contextRequests.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium mb-2">Selected Requests</p>
+                      <div className="flex flex-wrap gap-2">
+                        {contextRequests.map((request, index) => (
+                          <Badge
+                            key={index}
+                            variant="secondary"
+                            className="gap-1 pl-3 pr-1 py-1"
+                            data-testid={`badge-context-${index}`}
+                          >
+                            {request}
+                            <button
+                              onClick={() => handleRemoveContext(index)}
+                              className="ml-1 hover:text-destructive"
+                              data-testid={`button-remove-context-${index}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <Label htmlFor="custom-context" className="text-sm">
+                      Custom Instructions
+                    </Label>
+                    <Textarea
+                      id="custom-context"
+                      placeholder="Add any other specific instructions or preferences..."
+                      value={customContext}
+                      onChange={(e) => setCustomContext(e.target.value)}
+                      className="min-h-[100px] resize-none mt-2"
+                      data-testid="input-custom-context"
+                    />
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            <Button
+              className="w-full"
+              onClick={handleTextSummarize}
+              disabled={!inputText.trim() || isTextLoading}
+              data-testid="button-summarize-text"
+              size="lg"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              {isTextLoading ? "Summarizing..." : "Generate Summary"}
+            </Button>
+          </div>
+
+          <Card className="p-6 bg-muted/30 h-fit">
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="h-5 w-5 text-primary" />

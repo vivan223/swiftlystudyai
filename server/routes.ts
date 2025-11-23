@@ -202,13 +202,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const text = req.body.text;
+      const context = req.body.context;
+
+      let systemMessage = "You are a text summarizer. Create concise, informative summaries that capture the key points and main ideas of the text. Focus on the most important information.";
+      if (context) {
+        systemMessage += `\n\nUser's special requests: ${context}`;
+      }
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
           {
             role: "system",
-            content: "You are a text summarizer. Create concise, informative summaries that capture the key points and main ideas of the text. Focus on the most important information.",
+            content: systemMessage,
           },
           {
             role: "user",
