@@ -24,8 +24,9 @@ const renderMathContent = (text: string) => {
   const elements: any[] = [];
   let keyCounter = 0;
   
-  // Find all math expressions: $$...$$, $...$, \(...\), and \[...\]
-  const mathRegex = /(\$\$[\s\S]*?\$\$|\\!\[[\s\S]*?\]|\\?\([\s\S]*?\)|\\?\{[\s\S]*?\}|\$[^\$]*\$)/g;
+  // Find all math expressions: \[...\] (display), \(...\) (inline), $$...$$ (display), $...$ (inline)
+  // Order matters: check longer delimiters first
+  const mathRegex = /(\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$\$[\s\S]*?\$\$|\$[^\$]*\$)/g;
   let lastIndex = 0;
   let match;
   
@@ -45,17 +46,17 @@ const renderMathContent = (text: string) => {
     let isDisplay = false;
     
     // Determine math type and extract content
-    if (fullMatch.startsWith("$$") && fullMatch.endsWith("$$")) {
-      // Display math: $$...$$
-      mathContent = fullMatch.slice(2, -2);
-      isDisplay = true;
-    } else if (fullMatch.startsWith("\\[") && fullMatch.endsWith("\\]")) {
+    if (fullMatch.startsWith("\\[") && fullMatch.endsWith("\\]")) {
       // Display math: \[...\]
       mathContent = fullMatch.slice(2, -2);
       isDisplay = true;
     } else if (fullMatch.startsWith("\\(") && fullMatch.endsWith("\\)")) {
       // Inline math: \(...\)
       mathContent = fullMatch.slice(2, -2);
+    } else if (fullMatch.startsWith("$$") && fullMatch.endsWith("$$")) {
+      // Display math: $$...$$
+      mathContent = fullMatch.slice(2, -2);
+      isDisplay = true;
     } else if (fullMatch.startsWith("$") && fullMatch.endsWith("$")) {
       // Inline math: $...$
       mathContent = fullMatch.slice(1, -1);
