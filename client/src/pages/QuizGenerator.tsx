@@ -6,36 +6,60 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { Zap, CheckCircle2, XCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Zap, CheckCircle2, XCircle, X } from "lucide-react";
+
+const QUESTION_TYPE_OPTIONS = [
+  "Multiple Choice",
+  "True/False",
+  "Short Answer",
+];
 
 type Question = {
   question: string;
-  options: string[];
-  correctAnswer: number;
+  options?: string[];
+  correctAnswer?: number;
+  type?: "multiple-choice" | "true-false" | "short-answer";
+  acceptableAnswers?: string[];
 };
 
 export default function QuizGenerator() {
   const [topic, setTopic] = useState("");
   const [numQuestions, setNumQuestions] = useState("5");
+  const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<string[]>([]);
+  const [customQuestionType, setCustomQuestionType] = useState("");
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [userAnswer, setUserAnswer] = useState("");
   const [showResult, setShowResult] = useState(false);
   const [score, setScore] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
+
+  const handleAddQuestionType = (type: string) => {
+    if (!selectedQuestionTypes.includes(type)) {
+      setSelectedQuestionTypes([...selectedQuestionTypes, type]);
+    }
+  };
+
+  const handleRemoveQuestionType = (index: number) => {
+    setSelectedQuestionTypes(selectedQuestionTypes.filter((_, i) => i !== index));
+  };
 
   const handleGenerate = async () => {
     if (!topic.trim()) return;
     
     setIsGenerating(true);
     try {
+      const questionTypes = [...selectedQuestionTypes, customQuestionType].filter(t => t.trim());
       const response = await fetch("/api/quiz/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           topic, 
-          numQuestions: parseInt(numQuestions) 
+          numQuestions: parseInt(numQuestions),
+          questionTypes: questionTypes.length > 0 ? questionTypes : undefined,
         }),
       });
 
@@ -48,6 +72,8 @@ export default function QuizGenerator() {
         question: q.question,
         options: q.options,
         correctAnswer: q.correctAnswer,
+        type: q.type,
+        acceptableAnswers: q.acceptableAnswers,
       }));
 
       setQuestions(generatedQuestions);
@@ -73,10 +99,54 @@ export default function QuizGenerator() {
       if (currentQuestion < questions.length - 1) {
         setCurrentQuestion(currentQuestion + 1);
         setSelectedAnswer(null);
+        setUserAnswer("");
       } else {
         setShowResult(true);
       }
     }, 1000);
+  };
+
+  const handleShortAnswer = async () => {
+    const question = questions[currentQuestion];
+    if (!userAnswer.trim()) return;
+
+    try {
+      const response = await fetch("/api/quiz/validate-answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: question.question,
+          userAnswer: userAnswer,
+          acceptableAnswers: question.acceptableAnswers,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.correct) {
+          setScore(score + 1);
+        }
+      }
+
+      setTimeout(() => {
+        if (currentQuestion < questions.length - 1) {
+          setCurrentQuestion(currentQuestion + 1);
+          setUserAnswer("");
+        } else {
+          setShowResult(true);
+        }
+      }, 1000);
+    } catch (error) {
+      console.error("Error validating answer:", error);
+      setTimeout(() => {
+        if (currentQuestion < questions.length - 1) {
+          setCurrentQuestion(currentQuestion + 1);
+          setUserAnswer("");
+        } else {
+          setShowResult(true);
+        }
+      }, 1000);
+    }
   };
 
   const handleRestart = () => {
@@ -152,15 +222,57 @@ export default function QuizGenerator() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="context">Additional Context (Optional)</Label>
-                <Textarea
-                  id="context"
-                  placeholder="Add any specific areas you want to focus on..."
-                  className="min-h-[100px]"
-                  data-testid="input-context"
-                />
-              </div>
+              <Card className="p-4 bg-muted/30">
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">Question Types (Optional)</Label>
+                  <p className="text-sm text-muted-foreground">Select the types of questions you want</p>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-sm font-medium mb-2">Quick Options</p>
+                      <div className="flex flex-wrap gap-2">
+                        {QUESTION_TYPE_OPTIONS.map((type) => (
+                          <Button
+                            key={type}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleAddQuestionType(type)}
+                            disabled={selectedQuestionTypes.includes(type)}
+                            data-testid={`button-question-type-${type.toLowerCase().replace(/\s+/g, '-')}`}
+                          >
+                            + {type}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {selectedQuestionTypes.length > 0 && (
+                      <div>
+                        <p className="text-sm font-medium mb-2">Selected Types</p>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedQuestionTypes.map((type, index) => (
+                            <Badge
+                              key={index}
+                              variant="secondary"
+                              className="gap-1 pl-3 pr-1 py-1"
+                              data-testid={`badge-question-type-${index}`}
+                            >
+                              {type}
+                              <button
+                                onClick={() => handleRemoveQuestionType(index)}
+                                className="ml-1 hover:text-destructive"
+                                data-testid={`button-remove-question-type-${index}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Card>
 
               <Button
                 className="w-full"
@@ -184,6 +296,7 @@ export default function QuizGenerator() {
 
   const question = questions[currentQuestion];
   const progress = ((currentQuestion + 1) / questions.length) * 100;
+  const questionType = question.type || "multiple-choice";
 
   return (
     <div className="min-h-screen bg-background">
@@ -200,35 +313,101 @@ export default function QuizGenerator() {
         </div>
 
         <Card className="p-8">
-          <h2 className="text-2xl font-semibold mb-8" data-testid="text-question">
-            {question.question}
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-semibold" data-testid="text-question">
+              {question.question}
+            </h2>
+            <Badge variant="outline" className="text-xs">
+              {questionType === "true-false" ? "True/False" : questionType === "short-answer" ? "Short Answer" : "Multiple Choice"}
+            </Badge>
+          </div>
 
-          <div className="space-y-3">
-            {question.options.map((option, index) => (
+          {/* Multiple Choice Questions */}
+          {(questionType === "multiple-choice" || !question.options) && question.options && (
+            <div className="space-y-3">
+              {question.options.map((option, index) => (
+                <Button
+                  key={index}
+                  variant="outline"
+                  className={`w-full justify-start text-left h-auto py-4 px-6 ${
+                    selectedAnswer === index
+                      ? index === question.correctAnswer
+                        ? "bg-green-500/10 border-green-500 text-green-700 dark:text-green-400"
+                        : "bg-destructive/10 border-destructive text-destructive"
+                      : ""
+                  }`}
+                  onClick={() => handleAnswer(index)}
+                  disabled={selectedAnswer !== null}
+                  data-testid={`button-option-${index}`}
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-medium">
+                      {String.fromCharCode(65 + index)}
+                    </span>
+                    <span>{option}</span>
+                  </span>
+                </Button>
+              ))}
+            </div>
+          )}
+
+          {/* True/False Questions */}
+          {questionType === "true-false" && (
+            <div className="flex gap-3">
               <Button
-                key={index}
                 variant="outline"
-                className={`w-full justify-start text-left h-auto py-4 px-6 ${
-                  selectedAnswer === index
-                    ? index === question.correctAnswer
+                className={`flex-1 py-6 ${
+                  selectedAnswer === 0
+                    ? selectedAnswer === question.correctAnswer
                       ? "bg-green-500/10 border-green-500 text-green-700 dark:text-green-400"
                       : "bg-destructive/10 border-destructive text-destructive"
                     : ""
                 }`}
-                onClick={() => handleAnswer(index)}
+                onClick={() => handleAnswer(0)}
                 disabled={selectedAnswer !== null}
-                data-testid={`button-option-${index}`}
+                data-testid="button-true"
               >
-                <span className="flex items-center gap-3">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-medium">
-                    {String.fromCharCode(65 + index)}
-                  </span>
-                  <span>{option}</span>
-                </span>
+                True
               </Button>
-            ))}
-          </div>
+              <Button
+                variant="outline"
+                className={`flex-1 py-6 ${
+                  selectedAnswer === 1
+                    ? selectedAnswer === question.correctAnswer
+                      ? "bg-green-500/10 border-green-500 text-green-700 dark:text-green-400"
+                      : "bg-destructive/10 border-destructive text-destructive"
+                    : ""
+                }`}
+                onClick={() => handleAnswer(1)}
+                disabled={selectedAnswer !== null}
+                data-testid="button-false"
+              >
+                False
+              </Button>
+            </div>
+          )}
+
+          {/* Short Answer Questions */}
+          {questionType === "short-answer" && (
+            <div className="space-y-4">
+              <Textarea
+                placeholder="Type your answer here..."
+                value={userAnswer}
+                onChange={(e) => setUserAnswer(e.target.value)}
+                disabled={selectedAnswer !== null}
+                className="min-h-[120px]"
+                data-testid="input-short-answer"
+              />
+              <Button
+                className="w-full"
+                onClick={handleShortAnswer}
+                disabled={!userAnswer.trim() || selectedAnswer !== null}
+                data-testid="button-submit-answer"
+              >
+                Submit Answer
+              </Button>
+            </div>
+          )}
         </Card>
       </div>
     </div>

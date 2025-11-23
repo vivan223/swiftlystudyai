@@ -137,17 +137,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { topic } = validated.data;
       const numQuestions = parseInt(req.body.numQuestions);
+      const questionTypes = req.body.questionTypes || [];
+
+      let questionTypeInstructions = "Generate multiple choice questions with 4 options each.";
+      let jsonFormat = "{\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0, \"type\": \"multiple-choice\"}]}";
+      
+      if (questionTypes.length > 0) {
+        const typesList = questionTypes.join(", ");
+        questionTypeInstructions = `Generate a mix of ${typesList.toLowerCase()} questions. For multiple choice questions, provide 4 options. For true/false questions, correctAnswer should be 0 or 1 (0=True, 1=False). For short answer questions, provide acceptable answers as an array.`;
+        jsonFormat = `{
+  "questions": [
+    {"question": "...", "type": "multiple-choice", "options": ["A", "B", "C", "D"], "correctAnswer": 0},
+    {"question": "...", "type": "true-false", "correctAnswer": 0},
+    {"question": "...", "type": "short-answer", "acceptableAnswers": ["answer1", "answer2"]}
+  ]
+}`;
+      }
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
           {
             role: "system",
-            content: "You are a quiz generator. Generate multiple choice questions with 4 options each. Return only valid JSON in this exact format: {\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0}]} where correctAnswer is the index (0-3) of the correct option.",
+            content: `You are a quiz generator. ${questionTypeInstructions} Return only valid JSON in this exact format: ${jsonFormat}`,
           },
           {
             role: "user",
-            content: `Generate ${numQuestions} multiple choice questions about ${topic}. Each question should have 4 options.`,
+            content: `Generate ${numQuestions} questions about ${topic}. ${questionTypeInstructions}`,
           },
         ],
         response_format: { type: "json_object" },
@@ -162,8 +178,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createQuizQuestion({
           quizId: quiz.id,
           question: q.question,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
+          options: q.options || [],
+          correctAnswer: q.correctAnswer !== undefined ? q.correctAnswer : 0,
         });
       }
 
@@ -171,10 +187,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const quizQuestions = await storage.getQuizQuestions(quiz.id);
 
-      res.json({ quiz, questions: quizQuestions });
+      // Add type and acceptableAnswers from original response
+      const questionsWithTypes = quizQuestions.map((q, idx) => ({
+        ...q,
+        type: questions[idx]?.type || "multiple-choice",
+        acceptableAnswers: questions[idx]?.acceptableAnswers || [],
+      }));
+
+      res.json({ quiz, questions: questionsWithTypes });
     } catch (error) {
       console.error("Quiz generation error:", error);
       res.status(500).json({ error: "Failed to generate quiz" });
+    }
+  });
+
+  // Answer validation for short answer questions
+  app.post("/api/quiz/validate-answer", async (req, res) => {
+    try {
+      const { question, userAnswer, acceptableAnswers } = req.body;
+
+      if (!question || !userAnswer) {
+        res.status(400).json({ error: "Question and user answer are required" });
+        return;
+      }
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a quiz answer validator. Check if the user's answer is correct based on the question and acceptable answers. Consider answers correct if they match the meaning or key concepts, even if worded differently. Return only valid JSON in this format: {\"correct\": true/false, \"feedback\": \"brief explanation\"}",
+          },
+          {
+            role: "user",
+            content: `Question: ${question}\n\nUser's Answer: ${userAnswer}\n\nAcceptable Answers: ${(acceptableAnswers || []).join(", ")}\n\nIs the user's answer correct? Return JSON.`,
+          },
+        ],
+        response_format: { type: "json_object" },
+      });
+
+      const validation = JSON.parse(completion.choices[0].message.content || "{}");
+      res.json({ correct: validation.correct || false, feedback: validation.feedback });
+    } catch (error) {
+      console.error("Answer validation error:", error);
+      res.status(500).json({ error: "Failed to validate answer" });
     }
   });
 
