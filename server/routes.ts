@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema } from "@shared/schema";
+import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema } from "@shared/schema";
 import multer from "multer";
 import * as pdfParse from "pdf-parse";
 
@@ -127,6 +127,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      await storage.logActivity({ activityType: "quiz_created" });
+
       const quizQuestions = await storage.getQuizQuestions(quiz.id);
 
       res.json({ quiz, questions: quizQuestions });
@@ -177,6 +179,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      await storage.logActivity({ activityType: "flashcard_created" });
+
       const flashcards = await storage.getFlashcards(deck.id);
 
       res.json({ deck, flashcards });
@@ -221,6 +225,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         originalText: text,
         summaryText,
       });
+
+      await storage.logActivity({ activityType: "text_summary_created" });
 
       res.json(summary);
     } catch (error) {
@@ -271,6 +277,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         summaryText,
       });
 
+      await storage.logActivity({ activityType: "pdf_summary_created" });
+
       res.json(summary);
     } catch (error) {
       console.error("PDF summarization error:", error);
@@ -281,16 +289,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Dashboard stats
   app.get("/api/stats", async (req, res) => {
     try {
-      const [quizCount, flashcardCount, summaryCount] = await Promise.all([
+      const [quizCount, flashcardCount, summaryCount, streak] = await Promise.all([
         storage.getQuizCount(),
         storage.getTotalFlashcardCount(),
         storage.getSummaryCount(),
+        storage.getStreak(),
       ]);
 
       res.json({
         quizzesCompleted: quizCount,
         flashcardsReviewed: flashcardCount,
         summariesCreated: summaryCount,
+        streak,
       });
     } catch (error) {
       console.error("Stats error:", error);

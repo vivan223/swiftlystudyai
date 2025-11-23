@@ -10,6 +10,7 @@ export default function Dashboard() {
     quizzesCompleted: 0,
     flashcardsReviewed: 0,
     summariesCreated: 0,
+    streak: 0,
   });
 
   useEffect(() => {
@@ -167,14 +168,16 @@ export default function Dashboard() {
 
             <Card className="p-6 bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
               <div className="flex items-center gap-3 mb-4">
-                <Award className="h-8 w-8 text-primary" />
+                <Flame className="h-8 w-8 text-orange-500" />
                 <div>
-                  <h3 className="font-semibold">Achievement Unlocked!</h3>
-                  <p className="text-sm text-muted-foreground">7 Day Streak</p>
+                  <h3 className="font-semibold">Study Streak</h3>
+                  <p className="text-sm text-muted-foreground" data-testid="text-streak-days">{stats.streak} {stats.streak === 1 ? 'Day' : 'Days'}</p>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">
-                Keep up the great work! You're building strong study habits.
+                {stats.streak > 0 
+                  ? "Keep up the momentum! You're building strong study habits." 
+                  : "Start your first study session today to begin your streak!"}
               </p>
             </Card>
           </div>

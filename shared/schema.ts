@@ -52,6 +52,12 @@ export const pdfSummaries = pgTable("pdf_summaries", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const activityLog = pgTable("activity_log", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  activityType: text("activity_type").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true, timestamp: true });
 export const insertQuizSchema = createInsertSchema(quizzes).omit({ id: true, createdAt: true });
 export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({ id: true });
@@ -80,3 +86,7 @@ export type InsertSummary = z.infer<typeof insertSummarySchema>;
 
 export type PdfSummary = typeof pdfSummaries.$inferSelect;
 export type InsertPdfSummary = z.infer<typeof insertPdfSummarySchema>;
+
+export type ActivityLog = typeof activityLog.$inferSelect;
+export const insertActivityLogSchema = createInsertSchema(activityLog).omit({ id: true, createdAt: true });
+export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;

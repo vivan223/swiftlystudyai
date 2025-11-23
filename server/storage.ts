@@ -13,6 +13,8 @@ import {
   type InsertSummary,
   type PdfSummary,
   type InsertPdfSummary,
+  type ActivityLog,
+  type InsertActivityLog,
   chatMessages,
   quizzes,
   quizQuestions,
@@ -20,6 +22,7 @@ import {
   flashcards,
   summaries,
   pdfSummaries,
+  activityLog,
 } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -54,6 +57,9 @@ export interface IStorage {
   createPdfSummary(summary: InsertPdfSummary): Promise<PdfSummary>;
   getAllPdfSummaries(): Promise<PdfSummary[]>;
   getPdfSummaryCount(): Promise<number>;
+
+  logActivity(activity: InsertActivityLog): Promise<ActivityLog>;
+  getStreak(): Promise<number>;
 }
 
 export class DbStorage implements IStorage {
@@ -155,6 +161,50 @@ export class DbStorage implements IStorage {
   async getPdfSummaryCount(): Promise<number> {
     const result = await db.select({ count: count() }).from(pdfSummaries);
     return result[0]?.count || 0;
+  }
+
+  async logActivity(insertActivity: InsertActivityLog): Promise<ActivityLog> {
+    const [activity] = await db.insert(activityLog).values(insertActivity).returning();
+    return activity;
+  }
+
+  async getStreak(): Promise<number> {
+    // Get all activity dates ordered by most recent
+    const activities = await db.select({ createdAt: activityLog.createdAt }).from(activityLog).orderBy(desc(activityLog.createdAt));
+    
+    if (activities.length === 0) return 0;
+
+    // Get unique dates
+    const uniqueDates = new Set<string>();
+    for (const activity of activities) {
+      const dateStr = activity.createdAt.toISOString().split('T')[0];
+      uniqueDates.add(dateStr);
+    }
+
+    if (uniqueDates.size === 0) return 0;
+
+    // Sort dates in descending order
+    const sortedDates = Array.from(uniqueDates).sort().reverse();
+
+    // Check consecutive days starting from today
+    let streak = 0;
+    let expectedDate = new Date();
+    expectedDate.setHours(0, 0, 0, 0);
+
+    for (const dateStr of sortedDates) {
+      const activityDate = new Date(dateStr);
+      activityDate.setHours(0, 0, 0, 0);
+      const expectedDateStr = expectedDate.toISOString().split('T')[0];
+
+      if (dateStr === expectedDateStr) {
+        streak++;
+        expectedDate.setDate(expectedDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+
+    return streak;
   }
 }
 
