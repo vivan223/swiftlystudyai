@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChevronLeft, ChevronRight, RotateCw, BookMarked, Upload, FileText, Video } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCw, BookMarked, Upload, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type Flashcard = {
@@ -27,8 +27,6 @@ export default function Flashcards() {
   const [pdfFileName, setPdfFileName] = useState("");
   const [isCreatingFromPdf, setIsCreatingFromPdf] = useState(false);
 
-  const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [isCreatingFromYoutube, setIsCreatingFromYoutube] = useState(false);
 
   const handleCreate = async () => {
     if (!topic.trim()) return;
@@ -123,39 +121,6 @@ export default function Flashcards() {
     }
   };
 
-  const handleCreateFromYoutube = async () => {
-    if (!youtubeUrl.trim()) return;
-
-    setIsCreatingFromYoutube(true);
-    try {
-      const response = await fetch("/api/flashcards/generate-from-youtube", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoUrl: youtubeUrl }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to generate flashcards from YouTube");
-      }
-
-      const data = await response.json();
-      setFlashcards(data.flashcards);
-      setDeckCreated(true);
-      toast({
-        title: "Success",
-        description: "Flashcards generated from YouTube video successfully",
-      });
-    } catch (error) {
-      console.error("Error generating flashcards from YouTube:", error);
-      toast({
-        title: "Error",
-        description: "Failed to generate flashcards from YouTube. Make sure the link is valid and has captions.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsCreatingFromYoutube(false);
-    }
-  };
 
   if (!deckCreated) {
     return (
@@ -168,7 +133,7 @@ export default function Flashcards() {
           </div>
 
           <Tabs defaultValue="topic" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="topic" data-testid="tab-topic">
                 <BookMarked className="h-4 w-4 mr-2" />
                 Topic
@@ -176,10 +141,6 @@ export default function Flashcards() {
               <TabsTrigger value="pdf" data-testid="tab-pdf">
                 <FileText className="h-4 w-4 mr-2" />
                 PDF
-              </TabsTrigger>
-              <TabsTrigger value="youtube" data-testid="tab-youtube">
-                <Video className="h-4 w-4 mr-2" />
-                YouTube
               </TabsTrigger>
             </TabsList>
 
@@ -247,32 +208,6 @@ export default function Flashcards() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="youtube" className="mt-6">
-              <Card className="p-6">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="youtube-url">YouTube Video URL</Label>
-                    <Input
-                      id="youtube-url"
-                      placeholder="e.g., https://www.youtube.com/watch?v=..."
-                      value={youtubeUrl}
-                      onChange={(e) => setYoutubeUrl(e.target.value)}
-                      data-testid="input-youtube-url"
-                    />
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={handleCreateFromYoutube}
-                    disabled={!youtubeUrl.trim() || isCreatingFromYoutube}
-                    data-testid="button-create-from-youtube"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    {isCreatingFromYoutube ? "Creating..." : "Create Flashcards from YouTube"}
-                  </Button>
-                </div>
-              </Card>
-            </TabsContent>
           </Tabs>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Sparkles, Upload, Video, Keyboard } from "lucide-react";
+import { FileText, Sparkles, Upload, Keyboard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Summarizer() {
@@ -19,9 +19,6 @@ export default function Summarizer() {
   const [isPdfLoading, setIsPdfLoading] = useState(false);
   const [fileName, setFileName] = useState("");
   
-  const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [youtubeSummary, setYoutubeSummary] = useState("");
-  const [isYoutubeLoading, setIsYoutubeLoading] = useState(false);
 
   const { toast } = useToast();
 
@@ -103,39 +100,6 @@ export default function Summarizer() {
     }
   };
 
-  const handleYoutubeSummarize = async () => {
-    if (!youtubeUrl.trim()) return;
-
-    setIsYoutubeLoading(true);
-    try {
-      const response = await fetch("/api/summarize-youtube", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoUrl: youtubeUrl }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to summarize YouTube video");
-      }
-
-      const data = await response.json();
-      setYoutubeSummary(data.summaryText);
-      toast({
-        title: "Success",
-        description: "YouTube video summarized successfully",
-      });
-    } catch (error) {
-      console.error("Error summarizing YouTube:", error);
-      setYoutubeSummary("Sorry, I encountered an error while summarizing. Make sure the link is valid and has captions.");
-      toast({
-        title: "Error",
-        description: "Failed to summarize YouTube video",
-        variant: "destructive",
-      });
-    } finally {
-      setIsYoutubeLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -149,7 +113,7 @@ export default function Summarizer() {
         </div>
 
         <Tabs defaultValue="text" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="text" data-testid="tab-text-summarizer">
               <Keyboard className="h-4 w-4 mr-2" />
               Text
@@ -157,10 +121,6 @@ export default function Summarizer() {
             <TabsTrigger value="pdf" data-testid="tab-pdf-summarizer">
               <FileText className="h-4 w-4 mr-2" />
               PDF
-            </TabsTrigger>
-            <TabsTrigger value="youtube" data-testid="tab-youtube-summarizer">
-              <Video className="h-4 w-4 mr-2" />
-              YouTube
             </TabsTrigger>
           </TabsList>
 
@@ -294,52 +254,6 @@ export default function Summarizer() {
             </div>
           </TabsContent>
 
-          <TabsContent value="youtube" className="mt-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="p-6">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-lg font-semibold mb-2">YouTube Video</h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Paste a YouTube link to summarize the video content
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="youtube-url">Video URL</Label>
-                    <Input
-                      id="youtube-url"
-                      placeholder="e.g., https://www.youtube.com/watch?v=..."
-                      value={youtubeUrl}
-                      onChange={(e) => setYoutubeUrl(e.target.value)}
-                      data-testid="input-youtube-url"
-                    />
-                  </div>
-
-                  <Button
-                    onClick={handleYoutubeSummarize}
-                    disabled={!youtubeUrl.trim() || isYoutubeLoading}
-                    className="w-full"
-                    data-testid="button-summarize-youtube"
-                  >
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    {isYoutubeLoading ? "Summarizing..." : "Summarize YouTube"}
-                  </Button>
-                </div>
-              </Card>
-
-              {youtubeSummary && (
-                <Card className="p-6">
-                  <div>
-                    <h3 className="text-lg font-semibold mb-3">Summary</h3>
-                    <p className="text-muted-foreground whitespace-pre-wrap text-sm leading-relaxed" data-testid="youtube-summary">
-                      {youtubeSummary}
-                    </p>
-                  </div>
-                </Card>
-              )}
-            </div>
-          </TabsContent>
         </Tabs>
       </div>
     </div>

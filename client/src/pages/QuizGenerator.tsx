@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Zap, CheckCircle2, XCircle, Upload, FileText, Video } from "lucide-react";
+import { Zap, CheckCircle2, XCircle, Upload, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type Question = {
@@ -35,8 +35,6 @@ export default function QuizGenerator() {
   const [pdfFileName, setPdfFileName] = useState("");
   const [isGeneratingFromPdf, setIsGeneratingFromPdf] = useState(false);
 
-  const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [isGeneratingFromYoutube, setIsGeneratingFromYoutube] = useState(false);
 
   const handleGenerate = async () => {
     if (!topic.trim()) return;
@@ -99,7 +97,6 @@ export default function QuizGenerator() {
     setSelectedAnswer(null);
     setPdfFile(null);
     setPdfFileName("");
-    setYoutubeUrl("");
     setQuestions([]);
   };
 
@@ -161,47 +158,6 @@ export default function QuizGenerator() {
     }
   };
 
-  const handleGenerateFromYoutube = async () => {
-    if (!youtubeUrl.trim()) return;
-
-    setIsGeneratingFromYoutube(true);
-    try {
-      const response = await fetch("/api/quiz/generate-from-youtube", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          videoUrl: youtubeUrl,
-          numQuestions: parseInt(numQuestions),
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to generate quiz from YouTube video");
-      }
-
-      const data = await response.json();
-      const generatedQuestions: Question[] = data.questions.map((q: any) => ({
-        question: q.question,
-        options: q.options,
-        correctAnswer: q.correctAnswer,
-      }));
-
-      setQuestions(generatedQuestions);
-      setQuizStarted(true);
-      setCurrentQuestion(0);
-      setScore(0);
-      setShowResult(false);
-    } catch (error) {
-      console.error("Error generating quiz from YouTube:", error);
-      toast({
-        title: "Error",
-        description: "Failed to generate quiz from YouTube video. Make sure the link is valid and has captions.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsGeneratingFromYoutube(false);
-    }
-  };
 
   if (showResult) {
     return (
@@ -243,7 +199,7 @@ export default function QuizGenerator() {
           </div>
 
           <Tabs defaultValue="topic" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="topic" data-testid="tab-topic">
                 <Zap className="h-4 w-4 mr-2" />
                 Topic
@@ -251,10 +207,6 @@ export default function QuizGenerator() {
               <TabsTrigger value="pdf" data-testid="tab-pdf">
                 <FileText className="h-4 w-4 mr-2" />
                 PDF
-              </TabsTrigger>
-              <TabsTrigger value="youtube" data-testid="tab-youtube">
-                <Video className="h-4 w-4 mr-2" />
-                YouTube
               </TabsTrigger>
             </TabsList>
 
@@ -358,45 +310,6 @@ export default function QuizGenerator() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="youtube" className="mt-6">
-              <Card className="p-6">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="youtube-url">YouTube Video URL</Label>
-                    <Input
-                      id="youtube-url"
-                      placeholder="e.g., https://www.youtube.com/watch?v=..."
-                      value={youtubeUrl}
-                      onChange={(e) => setYoutubeUrl(e.target.value)}
-                      data-testid="input-youtube-url"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="youtube-questions">Number of Questions</Label>
-                    <Input
-                      id="youtube-questions"
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={numQuestions}
-                      onChange={(e) => setNumQuestions(e.target.value)}
-                      data-testid="input-youtube-num-questions"
-                    />
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={handleGenerateFromYoutube}
-                    disabled={!youtubeUrl.trim() || isGeneratingFromYoutube}
-                    data-testid="button-generate-from-youtube"
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    {isGeneratingFromYoutube ? "Generating..." : "Generate Quiz from YouTube"}
-                  </Button>
-                </div>
-              </Card>
-            </TabsContent>
           </Tabs>
         </div>
       </div>
