@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema } from "@shared/schema";
+import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertPdfSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema } from "@shared/schema";
 import multer from "multer";
 import * as pdfParse from "pdf-parse";
 
@@ -286,14 +286,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quiz submission
+  app.post("/api/quiz/submit", async (req, res) => {
+    try {
+      const validated = insertQuizSubmissionSchema.safeParse({
+        quizId: req.body.quizId,
+        score: req.body.score,
+        totalQuestions: req.body.totalQuestions,
+      });
+
+      if (!validated.success) {
+        res.status(400).json({ error: "Invalid quiz submission" });
+        return;
+      }
+
+      const submission = await storage.submitQuiz(validated.data);
+      await storage.logActivity({ activityType: "quiz_completed" });
+
+      res.json(submission);
+    } catch (error) {
+      console.error("Quiz submission error:", error);
+      res.status(500).json({ error: "Failed to submit quiz" });
+    }
+  });
+
   // Dashboard stats
   app.get("/api/stats", async (req, res) => {
     try {
-      const [quizCount, flashcardCount, summaryCount, streak] = await Promise.all([
+      const [quizCount, flashcardCount, summaryCount, streak, recentActivities, studyGoal, quizAccuracy] = await Promise.all([
         storage.getQuizCount(),
         storage.getTotalFlashcardCount(),
         storage.getSummaryCount(),
         storage.getStreak(),
+        storage.getRecentActivities(4),
+        storage.getStudyGoalPercentage(),
+        storage.getQuizAccuracy(),
       ]);
 
       res.json({
@@ -301,6 +328,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         flashcardsReviewed: flashcardCount,
         summariesCreated: summaryCount,
         streak,
+        recentActivities,
+        studyGoal,
+        quizAccuracy,
       });
     } catch (error) {
       console.error("Stats error:", error);

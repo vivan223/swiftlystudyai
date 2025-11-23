@@ -15,6 +15,8 @@ import {
   type InsertPdfSummary,
   type ActivityLog,
   type InsertActivityLog,
+  type QuizSubmission,
+  type InsertQuizSubmission,
   chatMessages,
   quizzes,
   quizQuestions,
@@ -23,10 +25,11 @@ import {
   summaries,
   pdfSummaries,
   activityLog,
+  quizSubmissions,
 } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { desc, eq, count } from "drizzle-orm";
+import { desc, eq, count, sql } from "drizzle-orm";
 
 const { Pool } = pg;
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -60,6 +63,12 @@ export interface IStorage {
 
   logActivity(activity: InsertActivityLog): Promise<ActivityLog>;
   getStreak(): Promise<number>;
+  
+  getRecentActivities(limit: number): Promise<ActivityLog[]>;
+  getStudyGoalPercentage(): Promise<number>;
+  getQuizAccuracy(): Promise<number>;
+  
+  submitQuiz(submission: InsertQuizSubmission): Promise<QuizSubmission>;
 }
 
 export class DbStorage implements IStorage {
@@ -205,6 +214,47 @@ export class DbStorage implements IStorage {
     }
 
     return streak;
+  }
+
+  async getRecentActivities(limit: number): Promise<ActivityLog[]> {
+    const activities = await db.select().from(activityLog).orderBy(desc(activityLog.createdAt)).limit(limit);
+    return activities;
+  }
+
+  async getStudyGoalPercentage(): Promise<number> {
+    // Get activities from the last 7 days
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const activities = await db
+      .select({ createdAt: activityLog.createdAt })
+      .from(activityLog)
+      .where(() => sql`${activityLog.createdAt} >= ${sevenDaysAgo}`);
+
+    if (activities.length === 0) return 0;
+
+    // Get unique dates
+    const uniqueDates = new Set<string>();
+    for (const activity of activities) {
+      const dateStr = activity.createdAt.toISOString().split('T')[0];
+      uniqueDates.add(dateStr);
+    }
+
+    return Math.round((uniqueDates.size / 7) * 100);
+  }
+
+  async getQuizAccuracy(): Promise<number> {
+    const submissions = await db.select().from(quizSubmissions);
+    
+    if (submissions.length === 0) return 0;
+
+    const totalScore = submissions.reduce((sum, sub) => sum + (sub.score / sub.totalQuestions) * 100, 0);
+    return Math.round(totalScore / submissions.length);
+  }
+
+  async submitQuiz(insertSubmission: InsertQuizSubmission): Promise<QuizSubmission> {
+    const [submission] = await db.insert(quizSubmissions).values(insertSubmission).returning();
+    return submission;
   }
 }
 

@@ -11,6 +11,9 @@ export default function Dashboard() {
     flashcardsReviewed: 0,
     summariesCreated: 0,
     streak: 0,
+    recentActivities: [] as Array<{ activityType: string; createdAt: string }>,
+    studyGoal: 0,
+    quizAccuracy: 0,
   });
 
   useEffect(() => {
@@ -26,6 +29,46 @@ export default function Dashboard() {
     { label: "Flashcards Reviewed", value: stats.flashcardsReviewed.toString(), icon: BookMarked, color: "text-green-500" },
     { label: "Summaries Created", value: stats.summariesCreated.toString(), icon: FileText, color: "text-orange-500" },
   ];
+
+  const getActivityLabel = (type: string) => {
+    const labels: Record<string, string> = {
+      quiz_created: "Created a new quiz",
+      quiz_completed: "Completed a quiz",
+      flashcard_created: "Created flashcards",
+      text_summary_created: "Summarized text",
+      pdf_summary_created: "Summarized a PDF",
+    };
+    return labels[type] || "Study activity";
+  };
+
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case "quiz_created":
+      case "quiz_completed":
+        return Zap;
+      case "flashcard_created":
+        return BookMarked;
+      case "text_summary_created":
+      case "pdf_summary_created":
+        return FileText;
+      default:
+        return MessageSquare;
+    }
+  };
+
+  const formatTime = (isoString: string) => {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (hours < 1) return "Just now";
+    if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    if (days === 1) return "Yesterday";
+    if (days < 7) return `${days} days ago`;
+    return date.toLocaleDateString();
+  };
 
   const tools = [
     {
@@ -56,13 +99,6 @@ export default function Dashboard() {
       href: "/summarizer",
       color: "bg-amber-500/10 text-amber-500",
     },
-  ];
-
-  const recentActivity = [
-    { action: "Completed quiz on Biology", time: "2 hours ago", icon: Zap },
-    { action: "Reviewed 20 flashcards", time: "5 hours ago", icon: BookMarked },
-    { action: "Chatted about Physics concepts", time: "Yesterday", icon: MessageSquare },
-    { action: "Summarized History chapter", time: "2 days ago", icon: FileText },
   ];
 
   return (
@@ -126,19 +162,19 @@ export default function Dashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm">Study Goal</span>
-                    <span className="text-sm font-medium">83%</span>
+                    <span className="text-sm font-medium" data-testid="text-study-goal">{stats.studyGoal}%</span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: "83%" }} />
+                    <div className="h-full bg-primary rounded-full" style={{ width: `${stats.studyGoal}%` }} />
                   </div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm">Quiz Accuracy</span>
-                    <span className="text-sm font-medium">91%</span>
+                    <span className="text-sm font-medium" data-testid="text-quiz-accuracy">{stats.quizAccuracy}%</span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div className="h-full bg-green-500 rounded-full" style={{ width: "91%" }} />
+                    <div className="h-full bg-green-500 rounded-full" style={{ width: `${stats.quizAccuracy}%` }} />
                   </div>
                 </div>
               </div>
@@ -149,20 +185,24 @@ export default function Dashboard() {
             <Card className="p-6">
               <h3 className="text-lg font-semibold mb-4">Recent Activity</h3>
               <div className="space-y-4">
-                {recentActivity.map((activity, index) => {
-                  const Icon = activity.icon;
-                  return (
-                    <div key={index} className="flex items-start gap-3" data-testid={`activity-${index}`}>
-                      <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="h-4 w-4" />
+                {stats.recentActivities.length > 0 ? (
+                  stats.recentActivities.map((activity, index) => {
+                    const Icon = getActivityIcon(activity.activityType);
+                    return (
+                      <div key={index} className="flex items-start gap-3" data-testid={`activity-${index}`}>
+                        <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium">{getActivityLabel(activity.activityType)}</p>
+                          <p className="text-xs text-muted-foreground">{formatTime(activity.createdAt)}</p>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium">{activity.action}</p>
-                        <p className="text-xs text-muted-foreground">{activity.time}</p>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                ) : (
+                  <p className="text-sm text-muted-foreground">No recent activity. Start studying to see your progress!</p>
+                )}
               </div>
             </Card>
 
