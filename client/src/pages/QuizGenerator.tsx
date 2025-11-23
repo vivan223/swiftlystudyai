@@ -23,6 +23,15 @@ type Question = {
   acceptableAnswers?: string[];
 };
 
+type AnswerResult = {
+  questionIndex: number;
+  question: string;
+  userAnswer: string | number;
+  correctAnswer: string | number;
+  isCorrect: boolean;
+  type: string;
+};
+
 export default function QuizGenerator() {
   const [topic, setTopic] = useState("");
   const [numQuestions, setNumQuestions] = useState("5");
@@ -36,6 +45,7 @@ export default function QuizGenerator() {
   const [score, setScore] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [answerResults, setAnswerResults] = useState<AnswerResult[]>([]);
 
   const handleAddQuestionType = (type: string) => {
     if (!selectedQuestionTypes.includes(type)) {
@@ -81,6 +91,7 @@ export default function QuizGenerator() {
       setCurrentQuestion(0);
       setScore(0);
       setShowResult(false);
+      setAnswerResults([]);
     } catch (error) {
       console.error("Error generating quiz:", error);
       alert("Failed to generate quiz. Please try again.");
@@ -91,9 +102,27 @@ export default function QuizGenerator() {
 
   const handleAnswer = (index: number) => {
     setSelectedAnswer(index);
-    if (index === questions[currentQuestion].correctAnswer) {
+    const question = questions[currentQuestion];
+    const isCorrect = index === question.correctAnswer;
+    
+    if (isCorrect) {
       setScore(score + 1);
     }
+
+    const answerLabel = question.options ? question.options[index] : (index === 0 ? "True" : "False");
+    const correctLabel = question.options ? question.options[question.correctAnswer!] : (question.correctAnswer === 0 ? "True" : "False");
+    
+    setAnswerResults([
+      ...answerResults,
+      {
+        questionIndex: currentQuestion,
+        question: question.question,
+        userAnswer: answerLabel,
+        correctAnswer: correctLabel,
+        isCorrect,
+        type: question.type || "multiple-choice",
+      },
+    ]);
     
     setTimeout(() => {
       if (currentQuestion < questions.length - 1) {
@@ -121,12 +150,29 @@ export default function QuizGenerator() {
         }),
       });
 
+      let isCorrect = false;
+      let correctAnswerText = (question.acceptableAnswers || [])[0] || "N/A";
+
       if (response.ok) {
         const data = await response.json();
-        if (data.correct) {
-          setScore(score + 1);
-        }
+        isCorrect = data.correct || false;
       }
+
+      if (isCorrect) {
+        setScore(score + 1);
+      }
+
+      setAnswerResults([
+        ...answerResults,
+        {
+          questionIndex: currentQuestion,
+          question: question.question,
+          userAnswer: userAnswer,
+          correctAnswer: correctAnswerText,
+          isCorrect,
+          type: "short-answer",
+        },
+      ]);
 
       setTimeout(() => {
         if (currentQuestion < questions.length - 1) {
@@ -138,6 +184,19 @@ export default function QuizGenerator() {
       }, 1000);
     } catch (error) {
       console.error("Error validating answer:", error);
+      
+      setAnswerResults([
+        ...answerResults,
+        {
+          questionIndex: currentQuestion,
+          question: question.question,
+          userAnswer: userAnswer,
+          correctAnswer: (question.acceptableAnswers || [])[0] || "N/A",
+          isCorrect: false,
+          type: "short-answer",
+        },
+      ]);
+
       setTimeout(() => {
         if (currentQuestion < questions.length - 1) {
           setCurrentQuestion(currentQuestion + 1);
@@ -158,29 +217,76 @@ export default function QuizGenerator() {
   };
 
   if (showResult) {
+    const percentage = Math.round((score / questions.length) * 100);
+    
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-2xl mx-auto px-6 py-8">
-          <Card className="p-8 text-center">
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-              {score >= questions.length * 0.7 ? (
+        <div className="max-w-4xl mx-auto px-6 py-8">
+          <div className="mb-6 text-center">
+            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+              {percentage >= 70 ? (
                 <CheckCircle2 className="h-10 w-10 text-green-500" />
               ) : (
                 <XCircle className="h-10 w-10 text-orange-500" />
               )}
             </div>
             <h2 className="text-3xl font-bold mb-2">Quiz Complete!</h2>
-            <p className="text-muted-foreground mb-6">Here's how you did:</p>
-            <div className="text-5xl font-bold text-primary mb-8" data-testid="text-score">
+            <p className="text-muted-foreground mb-4">Here's how you did:</p>
+            <div className="text-5xl font-bold text-primary mb-2" data-testid="text-score">
               {score}/{questions.length}
             </div>
-            <div className="space-y-2">
-              <Button onClick={handleRestart} className="w-full" data-testid="button-restart">
-                Create New Quiz
-              </Button>
+            <p className="text-lg text-muted-foreground mb-6">{percentage}%</p>
+          </div>
+
+          <Card className="p-6 mb-6">
+            <h3 className="text-xl font-semibold mb-4">Answer Summary</h3>
+            <div className="space-y-4">
+              {answerResults.map((result, idx) => (
+                <Card key={idx} className={`p-4 ${result.isCorrect ? "bg-green-500/5 border-green-500/20" : "bg-destructive/5 border-destructive/20"}`}>
+                  <div className="flex items-start gap-4">
+                    <div className="flex-shrink-0 pt-1">
+                      {result.isCorrect ? (
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                      ) : (
+                        <XCircle className="h-5 w-5 text-destructive" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <h4 className="font-semibold" data-testid={`text-question-${idx}`}>
+                          {result.question}
+                        </h4>
+                        <Badge variant={result.isCorrect ? "outline" : "destructive"} className="flex-shrink-0">
+                          {result.isCorrect ? "Correct" : "Incorrect"}
+                        </Badge>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Your answer: </span>
+                          <span className={result.isCorrect ? "text-green-700 dark:text-green-400 font-medium" : "text-destructive font-medium"}>
+                            {result.userAnswer}
+                          </span>
+                        </div>
+                        {!result.isCorrect && (
+                          <div>
+                            <span className="text-muted-foreground">Correct answer: </span>
+                            <span className="text-green-700 dark:text-green-400 font-medium">
+                              {result.correctAnswer}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
             </div>
           </Card>
+
+          <Button onClick={handleRestart} className="w-full" data-testid="button-restart">
+            Create New Quiz
+          </Button>
         </div>
       </div>
     );
