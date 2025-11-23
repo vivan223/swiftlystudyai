@@ -3,8 +3,15 @@ import { pgTable, text, varchar, timestamp, integer, jsonb } from "drizzle-orm/p
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const chatSessions = pgTable("chat_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const chatMessages = pgTable("chat_messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sessionId: varchar("session_id").notNull(),
   role: text("role").notNull(),
   content: text("content").notNull(),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
@@ -72,6 +79,7 @@ export const userGoals = pgTable("user_goals", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const insertChatSessionSchema = createInsertSchema(chatSessions).omit({ id: true, createdAt: true });
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true, timestamp: true });
 export const insertQuizSchema = createInsertSchema(quizzes).omit({ id: true, createdAt: true });
 export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({ id: true });
@@ -79,6 +87,9 @@ export const insertFlashcardDeckSchema = createInsertSchema(flashcardDecks).omit
 export const insertFlashcardSchema = createInsertSchema(flashcards).omit({ id: true });
 export const insertSummarySchema = createInsertSchema(summaries).omit({ id: true, createdAt: true });
 export const insertPdfSummarySchema = createInsertSchema(pdfSummaries).omit({ id: true, createdAt: true });
+
+export type ChatSession = typeof chatSessions.$inferSelect;
+export type InsertChatSession = z.infer<typeof insertChatSessionSchema>;
 
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;

@@ -2,28 +2,70 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
+import { insertChatSessionSchema, insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Chat routes
-  app.get("/api/chat/history", async (req, res) => {
+  // Chat session routes
+  app.get("/api/chat/sessions", async (req, res) => {
     try {
-      const messages = await storage.getChatMessages(50);
+      const sessions = await storage.getAllChatSessions();
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch chat sessions" });
+    }
+  });
+
+  app.post("/api/chat/sessions", async (req, res) => {
+    try {
+      const validated = insertChatSessionSchema.safeParse({ title: req.body.title });
+      
+      if (!validated.success) {
+        res.status(400).json({ error: "Invalid session title" });
+        return;
+      }
+
+      const session = await storage.createChatSession(validated.data);
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create chat session" });
+    }
+  });
+
+  app.delete("/api/chat/sessions/:id", async (req, res) => {
+    try {
+      await storage.deleteChatSession(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete chat session" });
+    }
+  });
+
+  app.get("/api/chat/sessions/:id", async (req, res) => {
+    try {
+      const messages = await storage.getChatMessages(req.params.id, 50);
       res.json(messages);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch chat history" });
+      res.status(500).json({ error: "Failed to fetch chat messages" });
     }
   });
 
   app.post("/api/chat", async (req, res) => {
     try {
+      const { message, sessionId } = req.body;
+      
+      if (!sessionId) {
+        res.status(400).json({ error: "Session ID is required" });
+        return;
+      }
+
       const validated = insertChatMessageSchema.safeParse({
         role: "user",
-        content: req.body.message,
+        content: message,
+        sessionId: sessionId,
       });
 
       if (!validated.success) {
@@ -31,18 +73,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const message = req.body.message;
-
       await storage.createChatMessage({
         role: "user",
         content: message,
+        sessionId: sessionId,
       });
 
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const recentMessages = await storage.getChatMessages(10);
+      const recentMessages = await storage.getChatMessages(sessionId, 10);
       const messages = recentMessages.map((m) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
@@ -73,6 +114,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createChatMessage({
         role: "assistant",
         content: fullResponse,
+        sessionId: sessionId,
       });
 
       res.write("data: [DONE]\n\n");

@@ -1,4 +1,6 @@
 import {
+  type ChatSession,
+  type InsertChatSession,
   type ChatMessage,
   type InsertChatMessage,
   type Quiz,
@@ -19,6 +21,7 @@ import {
   type InsertQuizSubmission,
   type UserGoal,
   type InsertUserGoal,
+  chatSessions,
   chatMessages,
   quizzes,
   quizQuestions,
@@ -39,8 +42,13 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool);
 
 export interface IStorage {
+  createChatSession(session: InsertChatSession): Promise<ChatSession>;
+  getChatSession(id: string): Promise<ChatSession | undefined>;
+  getAllChatSessions(): Promise<ChatSession[]>;
+  deleteChatSession(id: string): Promise<void>;
+  
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
-  getChatMessages(limit?: number): Promise<ChatMessage[]>;
+  getChatMessages(sessionId: string, limit?: number): Promise<ChatMessage[]>;
   
   createQuiz(quiz: InsertQuiz): Promise<Quiz>;
   createQuizQuestion(question: InsertQuizQuestion): Promise<QuizQuestion>;
@@ -78,13 +86,33 @@ export interface IStorage {
 }
 
 export class DbStorage implements IStorage {
+  async createChatSession(insertSession: InsertChatSession): Promise<ChatSession> {
+    const [session] = await db.insert(chatSessions).values(insertSession).returning();
+    return session;
+  }
+
+  async getChatSession(id: string): Promise<ChatSession | undefined> {
+    const [session] = await db.select().from(chatSessions).where(eq(chatSessions.id, id));
+    return session;
+  }
+
+  async getAllChatSessions(): Promise<ChatSession[]> {
+    const sessions = await db.select().from(chatSessions).orderBy(desc(chatSessions.createdAt));
+    return sessions;
+  }
+
+  async deleteChatSession(id: string): Promise<void> {
+    await db.delete(chatMessages).where(eq(chatMessages.sessionId, id));
+    await db.delete(chatSessions).where(eq(chatSessions.id, id));
+  }
+
   async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {
     const [message] = await db.insert(chatMessages).values(insertMessage).returning();
     return message;
   }
 
-  async getChatMessages(limit = 50): Promise<ChatMessage[]> {
-    const messages = await db.select().from(chatMessages).orderBy(chatMessages.timestamp).limit(limit);
+  async getChatMessages(sessionId: string, limit = 50): Promise<ChatMessage[]> {
+    const messages = await db.select().from(chatMessages).where(eq(chatMessages.sessionId, sessionId)).orderBy(chatMessages.timestamp).limit(limit);
     return messages;
   }
 
