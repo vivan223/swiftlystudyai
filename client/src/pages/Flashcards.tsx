@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChevronLeft, ChevronRight, RotateCw, BookMarked, Upload, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCw, BookMarked, Upload, FileText, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type Flashcard = {
@@ -178,7 +178,7 @@ export default function Flashcards() {
                 PDF
               </TabsTrigger>
               <TabsTrigger value="youtube" data-testid="tab-youtube">
-                <FileText className="h-4 w-4 mr-2" />
+                <Video className="h-4 w-4 mr-2" />
                 YouTube
               </TabsTrigger>
             </TabsList>

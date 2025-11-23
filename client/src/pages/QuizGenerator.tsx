@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Zap, CheckCircle2, XCircle, Upload, FileText } from "lucide-react";
+import { Zap, CheckCircle2, XCircle, Upload, FileText, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type Question = {
@@ -248,7 +248,7 @@ export default function QuizGenerator() {
                 PDF
               </TabsTrigger>
               <TabsTrigger value="youtube" data-testid="tab-youtube">
-                <FileText className="h-4 w-4 mr-2" />
+                <Video className="h-4 w-4 mr-2" />
                 YouTube
               </TabsTrigger>
             </TabsList>

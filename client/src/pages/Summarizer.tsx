@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Sparkles, Upload } from "lucide-react";
+import { FileText, Sparkles, Upload, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Summarizer() {
@@ -159,7 +159,7 @@ export default function Summarizer() {
               PDF
             </TabsTrigger>
             <TabsTrigger value="youtube" data-testid="tab-youtube-summarizer">
-              <FileText className="h-4 w-4 mr-2" />
+              <Video className="h-4 w-4 mr-2" />
               YouTube
             </TabsTrigger>
           </TabsList>
