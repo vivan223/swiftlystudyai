@@ -94,8 +94,13 @@ export default function QuizGenerator() {
 
   const handleRestart = () => {
     setQuizStarted(false);
+    setShowResult(false);
     setTopic("");
     setSelectedAnswer(null);
+    setPdfFile(null);
+    setPdfFileName("");
+    setYoutubeUrl("");
+    setQuestions([]);
   };
 
   const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
