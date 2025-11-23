@@ -20,6 +20,16 @@ type ChatSession = {
   createdAt: string;
 };
 
+const formatTextWithBold = (text: string) => {
+  const parts = text.split(/(\*\*.*?\*\*)/);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return part;
+  });
+};
+
 const renderMathContent = (text: string) => {
   const elements: any[] = [];
   let keyCounter = 0;
@@ -36,7 +46,7 @@ const renderMathContent = (text: string) => {
       const beforeText = text.slice(lastIndex, match.index);
       if (beforeText.trim()) {
         elements.push(
-          <span key={`text-${keyCounter++}`}>{beforeText}</span>
+          <span key={`text-${keyCounter++}`}>{formatTextWithBold(beforeText)}</span>
         );
       }
     }
@@ -84,12 +94,12 @@ const renderMathContent = (text: string) => {
     const remainingText = text.slice(lastIndex);
     if (remainingText.trim()) {
       elements.push(
-        <span key={`text-${keyCounter++}`}>{remainingText}</span>
+        <span key={`text-${keyCounter++}`}>{formatTextWithBold(remainingText)}</span>
       );
     }
   }
   
-  return elements.length > 0 ? <>{elements}</> : <span>{text}</span>;
+  return elements.length > 0 ? <>{elements}</> : <span>{formatTextWithBold(text)}</span>;
 };
 
 export default function AIChat() {
