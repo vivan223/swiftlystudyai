@@ -39,17 +39,17 @@ export function Hero() {
             
             <div className="flex items-center gap-8 pt-4">
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-primary" />
+                <Sparkles className="h-5 w-5 text-primary" />
                 <div>
-                  <p className="text-2xl font-bold" data-testid="text-users">10K+</p>
-                  <p className="text-sm text-muted-foreground">Active Students</p>
+                  <p className="text-2xl font-bold" data-testid="text-tools">5</p>
+                  <p className="text-sm text-muted-foreground">AI Study Tools</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-primary" />
+                <TrendingUp className="h-5 w-5 text-primary" />
                 <div>
-                  <p className="text-2xl font-bold" data-testid="text-quizzes">50K+</p>
-                  <p className="text-sm text-muted-foreground">Quizzes Generated</p>
+                  <p className="text-2xl font-bold" data-testid="text-formats">Multiple</p>
+                  <p className="text-sm text-muted-foreground">Content Formats</p>
                 </div>
               </div>
             </div>
