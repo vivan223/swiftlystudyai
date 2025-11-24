@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export default function QuizGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answerResults, setAnswerResults] = useState<AnswerResult[]>([]);
+  const [quizId, setQuizId] = useState<string>("");
 
   const handleAddQuestionType = (type: string) => {
     if (!selectedQuestionTypes.includes(type)) {
@@ -89,6 +90,7 @@ export default function QuizGenerator() {
         explanation: q.explanation,
       }));
 
+      setQuizId(data.quiz.id);
       setQuestions(generatedQuestions);
       setQuizStarted(true);
       setCurrentQuestion(0);
@@ -214,12 +216,37 @@ export default function QuizGenerator() {
     }
   };
 
+  const handleSubmitQuiz = async () => {
+    if (!quizId) return;
+
+    try {
+      await fetch("/api/quiz/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quizId,
+          score,
+          totalQuestions: questions.length,
+        }),
+      });
+    } catch (error) {
+      console.error("Error submitting quiz:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (showResult) {
+      handleSubmitQuiz();
+    }
+  }, [showResult]);
+
   const handleRestart = () => {
     setQuizStarted(false);
     setShowResult(false);
     setTopic("");
     setSelectedAnswer(null);
     setQuestions([]);
+    setQuizId("");
   };
 
   if (showResult) {
