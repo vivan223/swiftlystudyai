@@ -268,8 +268,8 @@
   }
 
   .hover-elevate:hover:not(.no-default-hover-elevate) {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
   }
 
   .hover-elevate:hover:not(.no-default-hover-elevate)::after {
@@ -277,7 +277,8 @@
   }
 
   .active-elevate:active:not(.no-default-active-elevate) {
-    transform: translateY(0);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   }
 
   .active-elevate:active:not(.no-default-active-elevate)::after {
@@ -285,8 +286,8 @@
   }
 
   .hover-elevate-2:hover:not(.no-default-hover-elevate) {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    transform: translateY(-6px) scale(1.03);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
   }
 
   .hover-elevate-2:hover:not(.no-default-hover-elevate)::after {
@@ -294,8 +295,8 @@
   }
 
   .active-elevate-2:active:not(.no-default-active-elevate) {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px) scale(0.98);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   }
 
   .active-elevate-2:active:not(.no-default-active-elevate)::after {
@@ -306,7 +307,7 @@
   .hover-elevate-2,
   .active-elevate,
   .active-elevate-2 {
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease-out;
   }
 
   /* If there's a 1px border, adjust the inset so that it covers that parent's border */
