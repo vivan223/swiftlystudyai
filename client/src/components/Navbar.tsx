@@ -4,7 +4,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Menu, X, LogOut } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import logoUrl from "@assets/IMG_6618-removebg-preview (1)_1764006671264.png";
+import logoUrl from "@assets/IMG_6618-removebg-preview__1_-removebg-preview_1764007058231.png";
 
 export function Navbar() {
   const [location] = useLocation();
