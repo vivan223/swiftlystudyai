@@ -205,6 +205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (t.toLowerCase() === "multiple choice") return "multiple-choice";
         if (t.toLowerCase() === "true/false") return "true-false";
         if (t.toLowerCase() === "short answer") return "short-answer";
+        if (t.toLowerCase() === "fill in the blank") return "fill-in-the-blank";
         return t.toLowerCase();
       });
 
@@ -228,6 +229,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           instructions.push("For short answer questions, provide acceptable answers as an array of strings.");
           examples.push({"question": "...", "type": "short-answer", "acceptableAnswers": ["answer1", "answer2"], "explanation": "..."});
         }
+        if (normalizedTypes.includes("fill-in-the-blank")) {
+          instructions.push("For fill-in-the-blank questions, the question should contain a blank (shown as ____) and provide acceptable answers as an array of strings.");
+          examples.push({"question": "The capital of France is ____.", "type": "fill-in-the-blank", "acceptableAnswers": ["Paris", "paris"], "explanation": "..."});
+        }
 
         const typesList = normalizedTypes.join(" and ");
         const isSingleType = normalizedTypes.length === 1;
@@ -241,8 +246,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const userPrompt = hasText 
-        ? `Generate ${numQuestions} questions based on the following text. Generate ONLY ${normalizedTypes.join(" and ") || "multiple-choice"} questions. Include brief explanations for each correct answer. Do not include any other question types.\n\nText:\n${req.body.text}`
-        : `Generate ${numQuestions} questions about ${req.body.topic}. Generate ONLY ${normalizedTypes.join(" and ") || "multiple-choice"} questions. Include brief explanations for each correct answer. Do not include any other question types.`;
+        ? `Generate ${numQuestions} questions based on the following text. Generate ONLY ${normalizedTypes.join(" and ") || "multiple-choice"} questions. Include brief explanations for each correct answer. For fill-in-the-blank questions, use ____ to mark the blank. Do not include any other question types.\n\nText:\n${req.body.text}`
+        : `Generate ${numQuestions} questions about ${req.body.topic}. Generate ONLY ${normalizedTypes.join(" and ") || "multiple-choice"} questions. Include brief explanations for each correct answer. For fill-in-the-blank questions, use ____ to mark the blank. Do not include any other question types.`;
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",

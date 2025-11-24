@@ -13,13 +13,14 @@ const QUESTION_TYPE_OPTIONS = [
   "Multiple Choice",
   "True/False",
   "Short Answer",
+  "Fill in the Blank",
 ];
 
 type Question = {
   question: string;
   options?: string[];
   correctAnswer?: number;
-  type?: "multiple-choice" | "true-false" | "short-answer";
+  type?: "multiple-choice" | "true-false" | "short-answer" | "fill-in-the-blank";
   acceptableAnswers?: string[];
   explanation?: string;
 };
@@ -326,6 +327,31 @@ export default function QuizGenerator() {
                               </>
                             )}
                           </>
+                        ) : result.type === "fill-in-the-blank" ? (
+                          <>
+                            <div>
+                              <span className="text-muted-foreground">Your answer: </span>
+                              <span className={result.isCorrect ? "text-green-700 dark:text-green-400 font-medium" : "text-destructive font-medium"}>
+                                {result.userAnswer}
+                              </span>
+                            </div>
+                            {!result.isCorrect && (
+                              <>
+                                <div>
+                                  <span className="text-muted-foreground">Correct answer: </span>
+                                  <span className="text-green-700 dark:text-green-400 font-medium">
+                                    {result.correctAnswer}
+                                  </span>
+                                </div>
+                                {result.explanation && (
+                                  <div className="mt-2 p-3 bg-blue-500/10 border border-blue-500/20 rounded text-xs leading-relaxed">
+                                    <span className="text-muted-foreground font-medium">Explanation: </span>
+                                    <span>{result.explanation}</span>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </>
                         ) : (
                           <>
                             <div>
@@ -535,7 +561,7 @@ export default function QuizGenerator() {
               {question.question}
             </h2>
             <Badge variant="outline" className="text-xs">
-              {questionType === "true-false" ? "True/False" : questionType === "short-answer" ? "Short Answer" : "Multiple Choice"}
+              {questionType === "true-false" ? "True/False" : questionType === "short-answer" ? "Short Answer" : questionType === "fill-in-the-blank" ? "Fill in the Blank" : "Multiple Choice"}
             </Badge>
           </div>
 
@@ -620,6 +646,28 @@ export default function QuizGenerator() {
                 onClick={handleShortAnswer}
                 disabled={!userAnswer.trim() || selectedAnswer !== null}
                 data-testid="button-submit-answer"
+              >
+                Submit Answer
+              </Button>
+            </div>
+          )}
+
+          {/* Fill in the Blank Questions */}
+          {questionType === "fill-in-the-blank" && (
+            <div className="space-y-4">
+              <Input
+                placeholder="Type the missing word or phrase..."
+                value={userAnswer}
+                onChange={(e) => setUserAnswer(e.target.value)}
+                disabled={selectedAnswer !== null}
+                className="text-base py-3"
+                data-testid="input-fill-in-blank"
+              />
+              <Button
+                className="w-full"
+                onClick={handleShortAnswer}
+                disabled={!userAnswer.trim() || selectedAnswer !== null}
+                data-testid="button-submit-fill-blank"
               >
                 Submit Answer
               </Button>
