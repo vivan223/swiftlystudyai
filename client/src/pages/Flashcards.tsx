@@ -13,6 +13,7 @@ type Flashcard = {
 
 export default function Flashcards() {
   const [topic, setTopic] = useState("");
+  const [numCards, setNumCards] = useState("10");
   const [deckCreated, setDeckCreated] = useState(false);
   const [currentCard, setCurrentCard] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -27,7 +28,7 @@ export default function Flashcards() {
       const response = await fetch("/api/flashcards/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, numCards: 10 }),
+        body: JSON.stringify({ topic, numCards: parseInt(numCards) }),
       });
 
       if (!response.ok) {
@@ -64,6 +65,7 @@ export default function Flashcards() {
     setCurrentCard(0);
     setIsFlipped(false);
     setTopic("");
+    setNumCards("10");
     setFlashcards([]);
   };
 
@@ -87,6 +89,19 @@ export default function Flashcards() {
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   data-testid="input-topic"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="numCards">Number of Flashcards</Label>
+                <Input
+                  id="numCards"
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={numCards}
+                  onChange={(e) => setNumCards(e.target.value)}
+                  data-testid="input-num-cards"
                 />
               </div>
 
@@ -118,17 +133,62 @@ export default function Flashcards() {
         </div>
 
         <div className="flex justify-center mb-8">
-          <Card
-            className="w-full max-w-2xl h-64 flex flex-col items-center justify-center cursor-pointer bg-gradient-to-br from-primary/5 to-primary/10 hover:from-primary/10 hover:to-primary/15 transition-colors"
+          <div
+            className="w-full max-w-2xl h-64 cursor-pointer"
             onClick={() => setIsFlipped(!isFlipped)}
             data-testid="flashcard"
+            style={{
+              perspective: "1000px",
+            }}
           >
-            <div className="text-center px-8">
-              <p className="text-sm text-muted-foreground mb-4">{isFlipped ? "Answer" : "Question"}</p>
-              <p className="text-2xl font-semibold">{isFlipped ? card.back : card.front}</p>
+            <div
+              style={{
+                transformStyle: "preserve-3d",
+                transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                transition: "transform 500ms ease-in-out",
+                width: "100%",
+                height: "100%",
+              }}
+            >
+              {/* Front of card */}
+              <div
+                style={{
+                  backfaceVisibility: "hidden",
+                  width: "100%",
+                  height: "100%",
+                }}
+              >
+                <Card className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-primary/5 to-primary/10">
+                  <div className="text-center px-8">
+                    <p className="text-sm text-muted-foreground mb-4">Question</p>
+                    <p className="text-2xl font-semibold">{card.front}</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-8">Click to flip</p>
+                </Card>
+              </div>
+
+              {/* Back of card */}
+              <div
+                style={{
+                  backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)",
+                  width: "100%",
+                  height: "100%",
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                }}
+              >
+                <Card className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-secondary/5 to-secondary/10">
+                  <div className="text-center px-8">
+                    <p className="text-sm text-muted-foreground mb-4">Answer</p>
+                    <p className="text-2xl font-semibold">{card.back}</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-8">Click to flip</p>
+                </Card>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-8">Click to flip</p>
-          </Card>
+          </div>
         </div>
 
         <div className="flex justify-between items-center gap-4">
