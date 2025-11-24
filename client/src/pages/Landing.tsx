@@ -2,8 +2,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BookOpen, MessageSquare, HelpCircle, FileText, ArrowRight, Sparkles, Zap, Target, Brain } from "lucide-react";
+import { MessageSquare, HelpCircle, FileText, ArrowRight, Sparkles, Zap, Target, Brain, BookOpen } from "lucide-react";
 import { useState } from "react";
+import logoUrl from "@assets/IMG_6618-removebg-preview_1764006092042.png";
 
 export default function Landing() {
   const [showAuth, setShowAuth] = useState(false);
@@ -140,11 +141,8 @@ export default function Landing() {
       {/* Header */}
       <header className="sticky top-0 z-50 backdrop-blur-md bg-background/80 border-b border-border/40">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-lg">
-              <BookOpen className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">SwiftlyStudy AI</span>
+          <div className="flex items-center gap-2">
+            <img src={logoUrl} alt="SwiftlyStudy AI" className="h-12 w-auto" />
           </div>
           <Button
             onClick={() => setShowAuth(true)}
