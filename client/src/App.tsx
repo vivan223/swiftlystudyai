@@ -33,8 +33,7 @@ function Router() {
     <Switch>
       {isAuthenticated ? (
         <>
-          <Route path="/" component={Home} />
-          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/" component={Dashboard} />
           <Route path="/chat" component={AIChat} />
           <Route path="/quiz" component={QuizGenerator} />
           <Route path="/flashcards" component={Flashcards} />

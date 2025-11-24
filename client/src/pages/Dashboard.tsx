@@ -6,8 +6,10 @@ import { Link } from "wouter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MessageSquare, Zap, BookMarked, FileText, Clock, TrendingUp, Award, Flame, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [stats, setStats] = useState({
     quizzesCompleted: 0,
     flashcardsReviewed: 0,
@@ -149,7 +151,7 @@ export default function Dashboard() {
       
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">Welcome back!</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-2">Welcome back, {user?.username || "Scholar"}!</h1>
           <p className="text-muted-foreground">Ready to continue your learning journey?</p>
         </div>
 
