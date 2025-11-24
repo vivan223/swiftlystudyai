@@ -53,6 +53,7 @@ export interface IStorage {
   getChatSession(id: string): Promise<ChatSession | undefined>;
   getAllChatSessions(): Promise<ChatSession[]>;
   deleteChatSession(id: string): Promise<void>;
+  updateChatSessionTitle(id: string, title: string): Promise<void>;
   
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   getChatMessages(sessionId: string, limit?: number): Promise<ChatMessage[]>;
@@ -131,6 +132,10 @@ export class DbStorage implements IStorage {
   async deleteChatSession(id: string): Promise<void> {
     await db.delete(chatMessages).where(eq(chatMessages.sessionId, id));
     await db.delete(chatSessions).where(eq(chatSessions.id, id));
+  }
+
+  async updateChatSessionTitle(id: string, title: string): Promise<void> {
+    await db.update(chatSessions).set({ title }).where(eq(chatSessions.id, id));
   }
 
   async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {

@@ -60,6 +60,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/chat/sessions/:id/title", async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message) {
+        res.status(400).json({ error: "Message is required" });
+        return;
+      }
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a chat title generator. Given a user's message, generate a concise, descriptive title (2-5 words) that captures the main topic or subject. Return ONLY the title, nothing else.",
+          },
+          {
+            role: "user",
+            content: message,
+          },
+        ],
+      });
+
+      const title = (completion.choices[0].message.content || "Chat").trim().slice(0, 100);
+      
+      const sessions = await storage.getAllChatSessions();
+      const session = sessions.find(s => s.id === req.params.id);
+      
+      if (session) {
+        session.title = title;
+        await storage.updateChatSessionTitle(req.params.id, title);
+      }
+      
+      res.json({ title });
+    } catch (error) {
+      console.error("Title generation error:", error);
+      res.status(500).json({ error: "Failed to generate title" });
+    }
+  });
+
   app.get("/api/chat/sessions/:id", async (req, res) => {
     try {
       const messages = await storage.getChatMessages(req.params.id, 50);

@@ -205,8 +205,22 @@ export default function AIChat() {
     }
   };
 
-  const generateSessionTitle = (userMessage: string) => {
-    return userMessage.split("\n")[0].slice(0, 30) + (userMessage.length > 30 ? "..." : "");
+  const generateSessionTitle = async (sessionId: string, userMessage: string) => {
+    try {
+      const response = await fetch(`/api/chat/sessions/${sessionId}/title`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userMessage }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return data.title;
+      }
+    } catch (error) {
+      console.error("Failed to generate title:", error);
+    }
+    return null;
   };
 
   const updateSessionTitle = async (sessionId: string, newTitle: string) => {
@@ -233,8 +247,10 @@ export default function AIChat() {
       // Update session title if it's still "New Chat"
       const currentSession = sessions.find((s) => s.id === currentSessionId);
       if (currentSession?.title === "New Chat") {
-        const newTitle = generateSessionTitle(messageContent);
-        await updateSessionTitle(currentSessionId, newTitle);
+        const newTitle = await generateSessionTitle(currentSessionId, messageContent);
+        if (newTitle) {
+          await updateSessionTitle(currentSessionId, newTitle);
+        }
       }
 
       const response = await fetch("/api/chat", {
