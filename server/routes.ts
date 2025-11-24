@@ -140,16 +140,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const questionTypes = req.body.questionTypes || [];
 
       let questionTypeInstructions = "Generate multiple choice questions with 4 options each.";
-      let jsonFormat = "{\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0, \"type\": \"multiple-choice\"}]}";
+      let jsonFormat = "{\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0, \"type\": \"multiple-choice\", \"explanation\": \"...\"}]}";
       
       if (questionTypes.length > 0) {
         const typesList = questionTypes.join(", ");
-        questionTypeInstructions = `Generate a mix of ${typesList.toLowerCase()} questions. For multiple choice questions, provide 4 options. For true/false questions, correctAnswer should be 0 or 1 (0=True, 1=False). For short answer questions, provide acceptable answers as an array.`;
+        questionTypeInstructions = `Generate a mix of ${typesList.toLowerCase()} questions. For multiple choice questions, provide 4 options. For true/false questions, correctAnswer should be 0 or 1 (0=True, 1=False). For short answer questions, provide acceptable answers as an array. Include a brief explanation for why the correct answer is correct.`;
         jsonFormat = `{
   "questions": [
-    {"question": "...", "type": "multiple-choice", "options": ["A", "B", "C", "D"], "correctAnswer": 0},
-    {"question": "...", "type": "true-false", "correctAnswer": 0},
-    {"question": "...", "type": "short-answer", "acceptableAnswers": ["answer1", "answer2"]}
+    {"question": "...", "type": "multiple-choice", "options": ["A", "B", "C", "D"], "correctAnswer": 0, "explanation": "..."},
+    {"question": "...", "type": "true-false", "correctAnswer": 0, "explanation": "..."},
+    {"question": "...", "type": "short-answer", "acceptableAnswers": ["answer1", "answer2"], "explanation": "..."}
   ]
 }`;
       }
@@ -159,11 +159,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: [
           {
             role: "system",
-            content: `You are a quiz generator. ${questionTypeInstructions} Return only valid JSON in this exact format: ${jsonFormat}`,
+            content: `You are a quiz generator. ${questionTypeInstructions} For each question, include an explanation field with a brief explanation of why the correct answer is correct. Return only valid JSON in this exact format: ${jsonFormat}`,
           },
           {
             role: "user",
-            content: `Generate ${numQuestions} questions about ${topic}. ${questionTypeInstructions}`,
+            content: `Generate ${numQuestions} questions about ${topic}. ${questionTypeInstructions} Include brief explanations for each correct answer.`,
           },
         ],
         response_format: { type: "json_object" },
@@ -187,11 +187,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const quizQuestions = await storage.getQuizQuestions(quiz.id);
 
-      // Add type and acceptableAnswers from original response
+      // Add type, acceptableAnswers, and explanation from original response
       const questionsWithTypes = quizQuestions.map((q, idx) => ({
         ...q,
         type: questions[idx]?.type || "multiple-choice",
         acceptableAnswers: questions[idx]?.acceptableAnswers || [],
+        explanation: questions[idx]?.explanation || "",
       }));
 
       res.json({ quiz, questions: questionsWithTypes });

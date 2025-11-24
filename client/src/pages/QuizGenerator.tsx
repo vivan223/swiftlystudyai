@@ -21,6 +21,7 @@ type Question = {
   correctAnswer?: number;
   type?: "multiple-choice" | "true-false" | "short-answer";
   acceptableAnswers?: string[];
+  explanation?: string;
 };
 
 type AnswerResult = {
@@ -30,6 +31,7 @@ type AnswerResult = {
   correctAnswer: string | number;
   isCorrect: boolean;
   type: string;
+  explanation?: string;
 };
 
 export default function QuizGenerator() {
@@ -84,6 +86,7 @@ export default function QuizGenerator() {
         correctAnswer: q.correctAnswer,
         type: q.type,
         acceptableAnswers: q.acceptableAnswers,
+        explanation: q.explanation,
       }));
 
       setQuestions(generatedQuestions);
@@ -121,6 +124,7 @@ export default function QuizGenerator() {
         correctAnswer: correctLabel,
         isCorrect,
         type: question.type || "multiple-choice",
+        explanation: question.explanation,
       },
     ]);
     
@@ -171,6 +175,7 @@ export default function QuizGenerator() {
           correctAnswer: correctAnswerText,
           isCorrect,
           type: "short-answer",
+          explanation: question.explanation,
         },
       ]);
 
@@ -194,6 +199,7 @@ export default function QuizGenerator() {
           correctAnswer: (question.acceptableAnswers || [])[0] || "N/A",
           isCorrect: false,
           type: "short-answer",
+          explanation: question.explanation,
         },
       ]);
 
@@ -274,12 +280,20 @@ export default function QuizGenerator() {
                               </Badge>
                             </div>
                             {!result.isCorrect && (
-                              <div className="flex items-center gap-2">
-                                <span className="text-muted-foreground">Correct answer:</span>
-                                <Badge variant="default" className="bg-green-600">
-                                  {result.correctAnswer}
-                                </Badge>
-                              </div>
+                              <>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-muted-foreground">Correct answer:</span>
+                                  <Badge variant="default" className="bg-green-600">
+                                    {result.correctAnswer}
+                                  </Badge>
+                                </div>
+                                {result.explanation && (
+                                  <div className="mt-2 p-3 bg-blue-500/10 border border-blue-500/20 rounded text-xs leading-relaxed">
+                                    <span className="text-muted-foreground font-medium">Explanation: </span>
+                                    <span>{result.explanation}</span>
+                                  </div>
+                                )}
+                              </>
                             )}
                           </>
                         ) : (
@@ -291,12 +305,20 @@ export default function QuizGenerator() {
                               </span>
                             </div>
                             {!result.isCorrect && (
-                              <div>
-                                <span className="text-muted-foreground">Correct answer: </span>
-                                <span className="text-green-700 dark:text-green-400 font-medium">
-                                  {result.correctAnswer}
-                                </span>
-                              </div>
+                              <>
+                                <div>
+                                  <span className="text-muted-foreground">Correct answer: </span>
+                                  <span className="text-green-700 dark:text-green-400 font-medium">
+                                    {result.correctAnswer}
+                                  </span>
+                                </div>
+                                {result.explanation && (
+                                  <div className="mt-2 p-3 bg-blue-500/10 border border-blue-500/20 rounded text-xs leading-relaxed">
+                                    <span className="text-muted-foreground font-medium">Explanation: </span>
+                                    <span>{result.explanation}</span>
+                                  </div>
+                                )}
+                              </>
                             )}
                           </>
                         )}
