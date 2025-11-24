@@ -14,16 +14,13 @@ export default function Landing() {
             </div>
             <span className="font-bold text-xl">SwiftlyStudy AI</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Sign in with Google or email</span>
-            <Button
-              onClick={() => (window.location.href = "/api/login")}
-              data-testid="button-login"
-              size="lg"
-            >
-              Sign In
-            </Button>
-          </div>
+          <Button
+            onClick={() => (window.location.href = "/api/login")}
+            data-testid="button-login"
+            size="lg"
+          >
+            Sign In with Google
+          </Button>
         </div>
       </header>
 
@@ -35,17 +32,14 @@ export default function Landing() {
         <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
           SwiftlyStudy AI is your personal study companion, powered by artificial intelligence. Generate quizzes, flashcards, and summaries in seconds.
         </p>
-        <div className="flex flex-col items-center gap-3">
-          <Button
-            size="lg"
-            onClick={() => (window.location.href = "/api/login")}
-            data-testid="button-get-started"
-            className="px-8"
-          >
-            Get Started with Google <ArrowRight className="ml-2 w-4 h-4" />
-          </Button>
-          <p className="text-sm text-muted-foreground">Also supports email login</p>
-        </div>
+        <Button
+          size="lg"
+          onClick={() => (window.location.href = "/api/login")}
+          data-testid="button-get-started"
+          className="px-8"
+        >
+          Get Started with Google <ArrowRight className="ml-2 w-4 h-4" />
+        </Button>
       </section>
 
       {/* Features Preview */}
@@ -98,7 +92,6 @@ export default function Landing() {
           >
             Sign In with Google
           </Button>
-          <p className="text-sm text-muted-foreground mt-2">Email login also available</p>
         </Card>
       </section>
 
