@@ -33,7 +33,7 @@ export function Navbar() {
           <Link href="/" data-testid="link-home">
             <div className="flex items-center gap-2 hover-elevate active-elevate-2 rounded-md px-3 py-2 cursor-pointer">
               <img src={logoUrl} alt="SwiftlyStudy AI" className="h-8 w-auto" style={{ mixBlendMode: "lighten" }} />
-              <span className="font-bold text-lg">SwiftlyStudy AI</span>
+              <span className="font-bold text-base">SwiftlyStudy AI</span>
             </div>
           </Link>
 
