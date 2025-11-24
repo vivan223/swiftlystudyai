@@ -139,19 +139,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const numQuestions = parseInt(req.body.numQuestions);
       const questionTypes = req.body.questionTypes || [];
 
+      // Normalize question type names to lowercase
+      const normalizedTypes = questionTypes.map((t: string) => {
+        if (t.toLowerCase() === "multiple choice") return "multiple-choice";
+        if (t.toLowerCase() === "true/false") return "true-false";
+        if (t.toLowerCase() === "short answer") return "short-answer";
+        return t.toLowerCase();
+      });
+
       let questionTypeInstructions = "Generate multiple choice questions with 4 options each.";
       let jsonFormat = "{\"questions\": [{\"question\": \"...\", \"options\": [\"A\", \"B\", \"C\", \"D\"], \"correctAnswer\": 0, \"type\": \"multiple-choice\", \"explanation\": \"...\"}]}";
       
-      if (questionTypes.length > 0) {
-        const typesList = questionTypes.join(", ");
-        questionTypeInstructions = `Generate a mix of ${typesList.toLowerCase()} questions. For multiple choice questions, provide 4 options. For true/false questions, correctAnswer should be 0 or 1 (0=True, 1=False). For short answer questions, provide acceptable answers as an array. Include a brief explanation for why the correct answer is correct.`;
-        jsonFormat = `{
-  "questions": [
-    {"question": "...", "type": "multiple-choice", "options": ["A", "B", "C", "D"], "correctAnswer": 0, "explanation": "..."},
-    {"question": "...", "type": "true-false", "correctAnswer": 0, "explanation": "..."},
-    {"question": "...", "type": "short-answer", "acceptableAnswers": ["answer1", "answer2"], "explanation": "..."}
-  ]
-}`;
+      if (normalizedTypes.length > 0) {
+        // Build instructions based on ONLY the selected types
+        const instructions: string[] = [];
+        const examples: any[] = [];
+
+        if (normalizedTypes.includes("multiple-choice")) {
+          instructions.push("For multiple choice questions, provide exactly 4 options and set correctAnswer to 0, 1, 2, or 3.");
+          examples.push({"question": "...", "type": "multiple-choice", "options": ["A", "B", "C", "D"], "correctAnswer": 0, "explanation": "..."});
+        }
+        if (normalizedTypes.includes("true-false")) {
+          instructions.push("For true/false questions, correctAnswer should be 0 (True) or 1 (False).");
+          examples.push({"question": "...", "type": "true-false", "correctAnswer": 0, "explanation": "..."});
+        }
+        if (normalizedTypes.includes("short-answer")) {
+          instructions.push("For short answer questions, provide acceptable answers as an array of strings.");
+          examples.push({"question": "...", "type": "short-answer", "acceptableAnswers": ["answer1", "answer2"], "explanation": "..."});
+        }
+
+        const typesList = normalizedTypes.join(" and ");
+        const isSingleType = normalizedTypes.length === 1;
+        const mixWord = isSingleType ? "Generate" : "Generate a mix of";
+        
+        questionTypeInstructions = `${mixWord} ONLY ${typesList} questions. ${instructions.join(" ")} Include a brief explanation for why the correct answer is correct. IMPORTANT: Generate ONLY the question types specified - do not include any other types.`;
+        
+        jsonFormat = JSON.stringify({
+          questions: examples
+        }, null, 2);
       }
 
       const completion = await openai.chat.completions.create({
@@ -159,11 +184,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: [
           {
             role: "system",
-            content: `You are a quiz generator. ${questionTypeInstructions} For each question, include an explanation field with a brief explanation of why the correct answer is correct. Return only valid JSON in this exact format: ${jsonFormat}`,
+            content: `You are a quiz generator. ${questionTypeInstructions} For each question, include an explanation field with a brief explanation of why the correct answer is correct. Return only valid JSON in this exact format: ${jsonFormat} CRITICAL: Generate EXACTLY ${numQuestions} questions and ONLY use the specified question types.`,
           },
           {
             role: "user",
-            content: `Generate ${numQuestions} questions about ${topic}. ${questionTypeInstructions} Include brief explanations for each correct answer.`,
+            content: `Generate ${numQuestions} questions about ${topic}. Generate ONLY ${normalizedTypes.join(" and ")} questions. Include brief explanations for each correct answer. Do not include any other question types.`,
           },
         ],
         response_format: { type: "json_object" },
