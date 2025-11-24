@@ -11,8 +11,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
   
-  const isLanding = location === "/";
-  const navLinks = isLanding
+  const navLinks = !isAuthenticated
     ? [
         { href: "#features", label: "Features" },
         { href: "#how-it-works", label: "How It Works" },
@@ -77,8 +76,8 @@ export function Navbar() {
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Logout</span>
               </Button>
-            ) : isLanding ? (
-              <Link href="/dashboard">
+            ) : location === "/" ? (
+              <Link href="/">
                 <Button data-testid="button-get-started">Get Started</Button>
               </Link>
             ) : null}
