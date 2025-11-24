@@ -4,6 +4,10 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertChatSessionSchema, insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 import multer from "multer";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
@@ -389,8 +393,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      // Dynamically import pdf-parse
-      const pdfParse = (await import("pdf-parse")).default;
       const pdfData = await pdfParse(req.file.buffer);
       const extractedText = pdfData.text;
 
