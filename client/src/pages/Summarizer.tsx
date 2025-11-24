@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Keyboard, X, FileUp } from "lucide-react";
+import { Sparkles, Keyboard, X } from "lucide-react";
 
 const CONTEXT_SUGGESTIONS = [
   "Use simpler terms",
@@ -148,8 +148,6 @@ export default function Summarizer() {
   const [customContext, setCustomContext] = useState("");
   const [textSummary, setTextSummary] = useState("");
   const [isTextLoading, setIsTextLoading] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isPdfLoading, setIsPdfLoading] = useState(false);
 
   const handleAddContext = (suggestion: string) => {
     if (!contextRequests.includes(suggestion)) {
@@ -191,43 +189,6 @@ export default function Summarizer() {
     }
   };
 
-  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || file.type !== "application/pdf") {
-      setTextSummary("Please select a valid PDF file.");
-      return;
-    }
-
-    setSelectedFile(file);
-    setIsPdfLoading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      
-      const allContext = [...contextRequests, customContext].filter(c => c.trim()).join(". ");
-      if (allContext) {
-        formData.append("context", allContext);
-      }
-
-      const response = await fetch("/api/summarize/pdf", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to process PDF");
-      }
-
-      const data = await response.json();
-      setTextSummary(data.summaryText);
-    } catch (error) {
-      console.error("Error processing PDF:", error);
-      setTextSummary("Sorry, I encountered an error while processing the PDF. Please try again.");
-    } finally {
-      setIsPdfLoading(false);
-      setSelectedFile(null);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -328,40 +289,16 @@ export default function Summarizer() {
               </div>
             </Card>
 
-            <div className="space-y-3">
-              <Button
-                className="w-full"
-                onClick={handleTextSummarize}
-                disabled={!inputText.trim() || isTextLoading || isPdfLoading}
-                data-testid="button-summarize-text"
-                size="lg"
-              >
-                <Sparkles className="h-4 w-4 mr-2" />
-                {isTextLoading ? "Summarizing..." : "Generate Summary"}
-              </Button>
-
-              <div className="relative">
-                <Button
-                  className="w-full"
-                  variant="outline"
-                  disabled={isPdfLoading || isTextLoading}
-                  onClick={() => document.getElementById("pdf-input")?.click()}
-                  data-testid="button-upload-pdf"
-                  size="lg"
-                >
-                  <FileUp className="h-4 w-4 mr-2" />
-                  {isPdfLoading ? "Processing PDF..." : selectedFile ? selectedFile.name : "Upload & Summarize PDF"}
-                </Button>
-                <input
-                  id="pdf-input"
-                  type="file"
-                  accept=".pdf"
-                  onChange={handlePdfUpload}
-                  className="hidden"
-                  data-testid="input-pdf-file"
-                />
-              </div>
-            </div>
+            <Button
+              className="w-full"
+              onClick={handleTextSummarize}
+              disabled={!inputText.trim() || isTextLoading}
+              data-testid="button-summarize-text"
+              size="lg"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              {isTextLoading ? "Summarizing..." : "Generate Summary"}
+            </Button>
           </div>
 
           <Card className="p-6 bg-muted/30 h-fit">

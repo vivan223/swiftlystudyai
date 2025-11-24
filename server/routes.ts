@@ -4,10 +4,6 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import { insertChatSessionSchema, insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 import multer from "multer";
-import { createRequire } from "module";
-
-const require = createRequire(import.meta.url);
-const pdfParse = require("pdf-parse");
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
@@ -385,58 +381,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PDF summarization
-  app.post("/api/summarize/pdf", upload.single("file"), async (req, res) => {
-    try {
-      if (!req.file) {
-        res.status(400).json({ error: "PDF file is required" });
-        return;
-      }
-
-      const pdfData = await pdfParse(req.file.buffer);
-      const extractedText = pdfData.text;
-
-      if (!extractedText.trim()) {
-        res.status(400).json({ error: "Could not extract text from PDF" });
-        return;
-      }
-
-      const context = req.body.context;
-
-      let systemMessage = "You are a text summarizer. Create concise, informative summaries that capture the key points and main ideas of the text. Focus on the most important information.";
-      if (context) {
-        systemMessage += `\n\nUser's special requests: ${context}`;
-      }
-
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: systemMessage,
-          },
-          {
-            role: "user",
-            content: `Summarize the following text:\n\n${extractedText}`,
-          },
-        ],
-      });
-
-      const summaryText = completion.choices[0].message.content || "";
-
-      const summary = await storage.createSummary({
-        originalText: extractedText,
-        summaryText,
-      });
-
-      await storage.logActivity({ activityType: "pdf_summary_created" });
-
-      res.json(summary);
-    } catch (error) {
-      console.error("PDF summarization error:", error);
-      res.status(500).json({ error: "Failed to process PDF" });
-    }
-  });
 
 
   // Quiz submission
