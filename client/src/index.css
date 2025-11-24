@@ -267,14 +267,46 @@
     /* sits in front of content */
   }
 
-  .hover-elevate:hover:not(.no-default-hover-elevate)::after,
+  .hover-elevate:hover:not(.no-default-hover-elevate) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .hover-elevate:hover:not(.no-default-hover-elevate)::after {
+    background-color: var(--elevate-1);
+  }
+
+  .active-elevate:active:not(.no-default-active-elevate) {
+    transform: translateY(0);
+  }
+
   .active-elevate:active:not(.no-default-active-elevate)::after {
     background-color: var(--elevate-1);
   }
 
-  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
+  .hover-elevate-2:hover:not(.no-default-hover-elevate) {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  }
+
+  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+
+  .active-elevate-2:active:not(.no-default-active-elevate) {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
   .active-elevate-2:active:not(.no-default-active-elevate)::after {
     background-color: var(--elevate-2);
+  }
+
+  .hover-elevate,
+  .hover-elevate-2,
+  .active-elevate,
+  .active-elevate-2 {
+    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
   }
 
   /* If there's a 1px border, adjust the inset so that it covers that parent's border */
