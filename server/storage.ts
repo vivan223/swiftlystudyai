@@ -21,6 +21,8 @@ import {
   type InsertQuizSubmission,
   type UserGoal,
   type InsertUserGoal,
+  type User,
+  type UpsertUser,
   chatSessions,
   chatMessages,
   quizzes,
@@ -32,6 +34,7 @@ import {
   activityLog,
   quizSubmissions,
   userGoals,
+  users,
 } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
@@ -42,6 +45,10 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = drizzle(pool);
 
 export interface IStorage {
+  // User operations (for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
   createChatSession(session: InsertChatSession): Promise<ChatSession>;
   getChatSession(id: string): Promise<ChatSession | undefined>;
   getAllChatSessions(): Promise<ChatSession[]>;
@@ -86,6 +93,26 @@ export interface IStorage {
 }
 
 export class DbStorage implements IStorage {
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
   async createChatSession(insertSession: InsertChatSession): Promise<ChatSession> {
     const [session] = await db.insert(chatSessions).values(insertSession).returning();
     return session;
