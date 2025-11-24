@@ -159,7 +159,7 @@ export default function Landing() {
           Transform Your Learning with AI
         </h1>
         <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-          SwiftlyStudy AI is your personal study companion, powered by artificial intelligence. Generate quizzes, flashcards, and summaries in seconds.
+          SwiftlyStudy AI is your personal study companion, powered by cutting-edge artificial intelligence. Study faster, retain more, and achieve better grades with AI-powered learning tools designed for students.
         </p>
         <Button
           size="lg"
@@ -171,38 +171,82 @@ export default function Landing() {
         </Button>
       </section>
 
+      {/* Why SwiftlyStudy Section */}
+      <section className="max-w-6xl mx-auto px-6 py-16 bg-muted/30 rounded-lg">
+        <h2 className="text-3xl font-bold text-center mb-12">Why Choose SwiftlyStudy AI?</h2>
+        <div className="grid md:grid-cols-3 gap-8">
+          <div>
+            <div className="text-4xl font-bold text-primary mb-3">10x</div>
+            <h3 className="font-semibold mb-2">Faster Learning</h3>
+            <p className="text-muted-foreground">Generate comprehensive study materials in seconds instead of hours. Focus on understanding, not manual prep work.</p>
+          </div>
+          <div>
+            <div className="text-4xl font-bold text-primary mb-3">100%</div>
+            <h3 className="font-semibold mb-2">AI-Powered</h3>
+            <p className="text-muted-foreground">Advanced algorithms ensure high-quality, contextually relevant questions and summaries tailored to your topics.</p>
+          </div>
+          <div>
+            <div className="text-4xl font-bold text-primary mb-3">∞</div>
+            <h3 className="font-semibold mb-2">Always Available</h3>
+            <p className="text-muted-foreground">Study anytime, anywhere. Your personal AI tutor is ready 24/7 to answer questions and help you master any subject.</p>
+          </div>
+        </div>
+      </section>
+
       {/* Features Preview */}
-      <section className="max-w-6xl mx-auto px-6 py-12">
+      <section className="max-w-6xl mx-auto px-6 py-16">
         <h2 className="text-3xl font-bold text-center mb-12">Powerful Study Tools</h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             {
               icon: MessageSquare,
-              title: "AI Chat",
-              description: "Interactive study sessions with your AI assistant",
+              title: "AI Chat Assistant",
+              description: "Have interactive conversations with your AI tutor. Get instant answers, explanations, and personalized study guidance across multiple chat sessions.",
             },
             {
               icon: HelpCircle,
               title: "Quiz Generator",
-              description: "Create custom quizzes from any topic or text",
+              description: "Create unlimited quizzes with multiple question types including multiple choice, true/false, short answer, and fill-in-the-blank. Perfect for exam prep.",
             },
             {
               icon: BookOpen,
               title: "Flashcards",
-              description: "Generate flashcards with animated interactions",
+              description: "Generate smart flashcards from any topic or text. Built-in spaced repetition helps you memorize faster and retain longer.",
             },
             {
               icon: FileText,
-              title: "Summarizer",
-              description: "Condense complex texts into key insights",
+              title: "Text Summarizer",
+              description: "Turn lengthy documents, articles, and textbook passages into concise, easy-to-understand summaries without losing key information.",
             },
           ].map((feature, i) => (
-            <Card key={i} className="p-6 text-center hover-elevate">
-              <feature.icon className="w-8 h-8 mx-auto mb-4 text-primary" />
-              <h3 className="font-semibold mb-2">{feature.title}</h3>
-              <p className="text-sm text-muted-foreground">{feature.description}</p>
+            <Card key={i} className="p-6 hover-elevate">
+              <feature.icon className="w-8 h-8 mb-4 text-primary" />
+              <h3 className="font-semibold mb-3 text-lg">{feature.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
             </Card>
           ))}
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="max-w-6xl mx-auto px-6 py-16">
+        <h2 className="text-3xl font-bold text-center mb-12">How It Works</h2>
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="relative">
+            <div className="bg-primary text-primary-foreground rounded-full w-12 h-12 flex items-center justify-center font-bold mb-4">1</div>
+            <h3 className="font-semibold mb-3 text-lg">Create an Account</h3>
+            <p className="text-muted-foreground">Sign up with your email and start using SwiftlyStudy AI instantly. No credit card required.</p>
+          </div>
+          <div className="relative">
+            <div className="bg-primary text-primary-foreground rounded-full w-12 h-12 flex items-center justify-center font-bold mb-4">2</div>
+            <h3 className="font-semibold mb-3 text-lg">Choose Your Tool</h3>
+            <p className="text-muted-foreground">Select from AI Chat, Quiz Generator, Flashcards, or Summarizer based on what you need to study.</p>
+          </div>
+          <div className="relative">
+            <div className="bg-primary text-primary-foreground rounded-full w-12 h-12 flex items-center justify-center font-bold mb-4">3</div>
+            <h3 className="font-semibold mb-3 text-lg">Study & Improve</h3>
+            <p className="text-muted-foreground">Use AI-generated materials to study smarter, track your progress, and ace your exams with confidence.</p>
+          </div>
         </div>
       </section>
 
