@@ -142,7 +142,7 @@ export default function Landing() {
       <header className="sticky top-0 z-50 backdrop-blur-md bg-background/80 border-b border-border/40">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="SwiftlyStudy AI" className="h-16 w-auto" />
+            <img src={logoUrl} alt="SwiftlyStudy AI" className="h-8 w-auto" />
             <span className="font-bold text-2xl">SwiftlyStudy AI</span>
           </div>
           <Button
