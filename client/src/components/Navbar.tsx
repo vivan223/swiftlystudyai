@@ -32,7 +32,7 @@ export function Navbar() {
         <div className="flex h-16 items-center justify-between gap-4">
           <Link href="/" data-testid="link-home">
             <div className="flex items-center gap-2 hover-elevate active-elevate-2 rounded-md px-3 py-2 cursor-pointer">
-              <img src={logoUrl} alt="SwiftlyStudy AI" className="h-15 w-auto" />
+              <img src={logoUrl} alt="SwiftlyStudy AI" className="h-6 w-auto" />
               <span className="font-bold text-lg">SwiftlyStudy AI</span>
             </div>
           </Link>
