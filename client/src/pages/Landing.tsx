@@ -1,8 +1,137 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { BookOpen, MessageSquare, HelpCircle, FileText, ArrowRight } from "lucide-react";
+import { useState } from "react";
 
 export default function Landing() {
+  const [showAuth, setShowAuth] = useState(false);
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleAuth = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const endpoint = isLogin ? "/api/login" : "/api/register";
+      const body = isLogin 
+        ? { email, password }
+        : { email, username, password };
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Authentication failed");
+        return;
+      }
+
+      window.location.href = "/";
+    } catch (err) {
+      setError("An error occurred");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (showAuth) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 flex items-center justify-center px-4">
+        <Card className="w-full max-w-md p-8">
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-4">
+              <BookOpen className="h-6 w-6 text-primary" />
+              <span className="font-bold text-xl">SwiftlyStudy AI</span>
+            </div>
+            <h2 className="text-2xl font-bold">{isLogin ? "Sign In" : "Create Account"}</h2>
+          </div>
+
+          <div className="space-y-4 mb-6">
+            {!isLogin && (
+              <div>
+                <label className="text-sm font-medium">Username</label>
+                <Input
+                  type="text"
+                  placeholder="Choose a username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  data-testid="input-username"
+                />
+              </div>
+            )}
+            <div>
+              <label className="text-sm font-medium">Email</label>
+              <Input
+                type="email"
+                placeholder="your@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                data-testid="input-email"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Password</label>
+              <Input
+                type="password"
+                placeholder={isLogin ? "Enter password" : "At least 6 characters"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                data-testid="input-password"
+              />
+            </div>
+          </div>
+
+          {error && <div className="text-sm text-destructive mb-4">{error}</div>}
+
+          <Button
+            className="w-full mb-4"
+            onClick={handleAuth}
+            disabled={loading}
+            data-testid={isLogin ? "button-signin" : "button-signup"}
+          >
+            {loading ? "Loading..." : isLogin ? "Sign In" : "Create Account"}
+          </Button>
+
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground mb-2">
+              {isLogin ? "Don't have an account?" : "Already have an account?"}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIsLogin(!isLogin);
+                setError("");
+              }}
+              data-testid="button-toggle-auth"
+            >
+              {isLogin ? "Sign Up" : "Sign In"}
+            </Button>
+          </div>
+
+          <Button
+            variant="outline"
+            className="w-full mt-4"
+            onClick={() => setShowAuth(false)}
+            data-testid="button-back"
+          >
+            Back
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       {/* Header */}
@@ -15,11 +144,11 @@ export default function Landing() {
             <span className="font-bold text-xl">SwiftlyStudy AI</span>
           </div>
           <Button
-            onClick={() => (window.location.href = "/api/login")}
+            onClick={() => setShowAuth(true)}
             data-testid="button-login"
             size="lg"
           >
-            Sign In with Google
+            Sign In
           </Button>
         </div>
       </header>
@@ -34,11 +163,11 @@ export default function Landing() {
         </p>
         <Button
           size="lg"
-          onClick={() => (window.location.href = "/api/login")}
+          onClick={() => setShowAuth(true)}
           data-testid="button-get-started"
           className="px-8"
         >
-          Get Started with Google <ArrowRight className="ml-2 w-4 h-4" />
+          Get Started <ArrowRight className="ml-2 w-4 h-4" />
         </Button>
       </section>
 
@@ -86,11 +215,11 @@ export default function Landing() {
           </p>
           <Button
             size="lg"
-            onClick={() => (window.location.href = "/api/login")}
+            onClick={() => setShowAuth(true)}
             data-testid="button-cta-signin"
             className="px-8"
           >
-            Sign In with Google
+            Get Started Today
           </Button>
         </Card>
       </section>

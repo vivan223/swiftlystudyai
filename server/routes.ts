@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { isAuthenticated } from "./replitAuth";
+import { isAuthenticated } from "./simpleAuth";
 import OpenAI from "openai";
 import { insertChatSessionSchema, insertChatMessageSchema, insertQuizSchema, insertFlashcardDeckSchema, insertSummarySchema, insertActivityLogSchema, insertQuizSubmissionSchema, insertUserGoalSchema } from "@shared/schema";
 import multer from "multer";
@@ -16,7 +16,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth route
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
+      const userId = (req.session as any).userId;
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {

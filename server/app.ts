@@ -8,7 +8,7 @@ import express, {
 } from "express";
 
 import { registerRoutes } from "./routes";
-import { setupAuth } from "./googleAuth";
+import { setupAuth } from "./simpleAuth";
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
