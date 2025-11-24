@@ -58,7 +58,7 @@ export default function Home() {
         {/* Welcome Section */}
         <div className="mb-12">
           <h1 className="text-4xl font-bold mb-2" data-testid="text-welcome">
-            Welcome back, {user?.firstName || "Scholar"}! 👋
+            Welcome back, {user?.username || "Scholar"}!
           </h1>
           <p className="text-lg text-muted-foreground">
             Ready to enhance your learning journey?
