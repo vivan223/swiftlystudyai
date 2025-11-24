@@ -1,12 +1,14 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
-import { BookOpen, Menu, X } from "lucide-react";
+import { BookOpen, Menu, X, LogOut } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 export function Navbar() {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
   
   const isLanding = location === "/";
   const navLinks = isLanding
@@ -64,11 +66,22 @@ export function Navbar() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {isLanding && (
+            {isAuthenticated ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => (window.location.href = "/api/logout")}
+                data-testid="button-logout"
+                className="gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Logout</span>
+              </Button>
+            ) : isLanding ? (
               <Link href="/dashboard">
                 <Button data-testid="button-get-started">Get Started</Button>
               </Link>
-            )}
+            ) : null}
             
             <Button
               variant="ghost"
