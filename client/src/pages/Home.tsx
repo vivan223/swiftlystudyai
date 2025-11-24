@@ -87,21 +87,6 @@ export default function Home() {
           ))}
         </div>
 
-        {/* Quick Stats */}
-        <div className="mt-12 grid md:grid-cols-3 gap-6">
-          <Card className="p-6 bg-muted/30">
-            <div className="text-sm text-muted-foreground mb-1">Study Streak</div>
-            <div className="text-3xl font-bold text-primary">0 days</div>
-          </Card>
-          <Card className="p-6 bg-muted/30">
-            <div className="text-sm text-muted-foreground mb-1">Quiz Accuracy</div>
-            <div className="text-3xl font-bold text-primary">0%</div>
-          </Card>
-          <Card className="p-6 bg-muted/30">
-            <div className="text-sm text-muted-foreground mb-1">Study Goal</div>
-            <div className="text-3xl font-bold text-primary">0/7 days</div>
-          </Card>
-        </div>
       </div>
     </div>
   );
