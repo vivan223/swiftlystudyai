@@ -36,6 +36,8 @@ type AnswerResult = {
 
 export default function QuizGenerator() {
   const [topic, setTopic] = useState("");
+  const [quizText, setQuizText] = useState("");
+  const [useText, setUseText] = useState(false);
   const [numQuestions, setNumQuestions] = useState("5");
   const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<string[]>([]);
   const [customQuestionType, setCustomQuestionType] = useState("");
@@ -61,7 +63,7 @@ export default function QuizGenerator() {
   };
 
   const handleGenerate = async () => {
-    if (!topic.trim()) return;
+    if (!topic.trim() && !quizText.trim()) return;
     
     setIsGenerating(true);
     try {
@@ -70,7 +72,8 @@ export default function QuizGenerator() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
-          topic, 
+          topic: useText ? undefined : topic,
+          text: useText ? quizText : undefined,
           numQuestions: parseInt(numQuestions),
           questionTypes: questionTypes.length > 0 ? questionTypes : undefined,
         }),
@@ -377,15 +380,50 @@ export default function QuizGenerator() {
 
           <Card className="p-6">
             <div className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="topic">Topic or Subject</Label>
-                <Input
-                  id="topic"
-                  placeholder="e.g., World History, Biology, Mathematics"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  data-testid="input-topic"
-                />
+              <div className="space-y-4">
+                <div className="flex gap-4">
+                  <Button
+                    variant={!useText ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setUseText(false)}
+                    data-testid="button-mode-topic"
+                  >
+                    Topic-Based
+                  </Button>
+                  <Button
+                    variant={useText ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setUseText(true)}
+                    data-testid="button-mode-text"
+                  >
+                    Text-Based
+                  </Button>
+                </div>
+
+                {useText ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="quiz-text">Paste Your Text</Label>
+                    <Textarea
+                      id="quiz-text"
+                      placeholder="Paste the text you want to create quiz questions from..."
+                      value={quizText}
+                      onChange={(e) => setQuizText(e.target.value)}
+                      className="min-h-[120px]"
+                      data-testid="input-quiz-text"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="topic">Topic or Subject</Label>
+                    <Input
+                      id="topic"
+                      placeholder="e.g., World History, Biology, Mathematics"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                      data-testid="input-topic"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -456,7 +494,7 @@ export default function QuizGenerator() {
               <Button
                 className="w-full"
                 onClick={handleGenerate}
-                disabled={!topic.trim() || isGenerating}
+                disabled={(useText ? !quizText.trim() : !topic.trim()) || isGenerating}
                 data-testid="button-generate"
               >
                 <Zap className="h-4 w-4 mr-2" />

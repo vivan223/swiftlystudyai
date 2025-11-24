@@ -128,14 +128,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Quiz generation
   app.post("/api/quiz/generate", async (req, res) => {
     try {
-      const validated = insertQuizSchema.safeParse({ topic: req.body.topic });
+      const hasText = !!req.body.text;
+      const hasTopic = !!req.body.topic;
 
-      if (!validated.success || !req.body.numQuestions) {
-        res.status(400).json({ error: "Topic and number of questions are required" });
+      if (!hasText && !hasTopic) {
+        res.status(400).json({ error: "Either topic or text is required" });
         return;
       }
 
-      const { topic } = validated.data;
+      if (!req.body.numQuestions) {
+        res.status(400).json({ error: "Number of questions is required" });
+        return;
+      }
+
       const numQuestions = parseInt(req.body.numQuestions);
       const questionTypes = req.body.questionTypes || [];
 
@@ -179,6 +184,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }, null, 2);
       }
 
+      const userPrompt = hasText 
+        ? `Generate ${numQuestions} questions based on the following text. Generate ONLY ${normalizedTypes.join(" and ") || "multiple-choice"} questions. Include brief explanations for each correct answer. Do not include any other question types.\n\nText:\n${req.body.text}`
+        : `Generate ${numQuestions} questions about ${req.body.topic}. Generate ONLY ${normalizedTypes.join(" and ") || "multiple-choice"} questions. Include brief explanations for each correct answer. Do not include any other question types.`;
+
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
@@ -188,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           },
           {
             role: "user",
-            content: `Generate ${numQuestions} questions about ${topic}. Generate ONLY ${normalizedTypes.join(" and ")} questions. Include brief explanations for each correct answer. Do not include any other question types.`,
+            content: userPrompt,
           },
         ],
         response_format: { type: "json_object" },
@@ -197,7 +206,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = JSON.parse(completion.choices[0].message.content || "{}");
       const questions = response.questions || [];
 
-      const quiz = await storage.createQuiz({ topic });
+      const quizTopic = hasText ? `Text-based Quiz` : req.body.topic;
+      const quiz = await storage.createQuiz({ topic: quizTopic });
 
       for (const q of questions) {
         await storage.createQuizQuestion({
@@ -263,15 +273,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Flashcard generation
   app.post("/api/flashcards/generate", async (req, res) => {
     try {
-      const validated = insertFlashcardDeckSchema.safeParse({ topic: req.body.topic });
+      const hasText = !!req.body.text;
+      const hasTopic = !!req.body.topic;
 
-      if (!validated.success) {
-        res.status(400).json({ error: "Topic is required" });
+      if (!hasText && !hasTopic) {
+        res.status(400).json({ error: "Either topic or text is required" });
         return;
       }
 
-      const { topic } = validated.data;
       const numCards = req.body.numCards || 10;
+      const topicName = hasText ? `Text-based Flashcards` : req.body.topic;
+
+      const userPrompt = hasText
+        ? `Generate ${numCards} flashcards based on the following text. Include key concepts, definitions, or important facts from the text.\n\nText:\n${req.body.text}`
+        : `Generate ${numCards} flashcards about ${req.body.topic}. Include key concepts, definitions, or important facts.`;
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
@@ -282,7 +297,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           },
           {
             role: "user",
-            content: `Generate ${numCards} flashcards about ${topic}. Include key concepts, definitions, or important facts.`,
+            content: userPrompt,
           },
         ],
         response_format: { type: "json_object" },
@@ -291,7 +306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = JSON.parse(completion.choices[0].message.content || "{}");
       const flashcardsData = response.flashcards || [];
 
-      const deck = await storage.createFlashcardDeck({ topic });
+      const deck = await storage.createFlashcardDeck({ topic: topicName });
 
       for (const card of flashcardsData) {
         await storage.createFlashcard({

@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { ChevronLeft, ChevronRight, RotateCw, BookMarked } from "lucide-react";
 
 type Flashcard = {
@@ -13,6 +14,8 @@ type Flashcard = {
 
 export default function Flashcards() {
   const [topic, setTopic] = useState("");
+  const [cardText, setCardText] = useState("");
+  const [useText, setUseText] = useState(false);
   const [numCards, setNumCards] = useState("10");
   const [deckCreated, setDeckCreated] = useState(false);
   const [currentCard, setCurrentCard] = useState(0);
@@ -21,14 +24,18 @@ export default function Flashcards() {
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
 
   const handleCreate = async () => {
-    if (!topic.trim()) return;
+    if (!topic.trim() && !cardText.trim()) return;
 
     setIsCreating(true);
     try {
       const response = await fetch("/api/flashcards/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, numCards: parseInt(numCards) }),
+        body: JSON.stringify({ 
+          topic: useText ? undefined : topic,
+          text: useText ? cardText : undefined,
+          numCards: parseInt(numCards) 
+        }),
       });
 
       if (!response.ok) {
@@ -81,15 +88,50 @@ export default function Flashcards() {
 
           <Card className="p-6">
             <div className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="topic">Topic or Subject</Label>
-                <Input
-                  id="topic"
-                  placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  data-testid="input-topic"
-                />
+              <div className="space-y-4">
+                <div className="flex gap-4">
+                  <Button
+                    variant={!useText ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setUseText(false)}
+                    data-testid="button-mode-topic"
+                  >
+                    Topic-Based
+                  </Button>
+                  <Button
+                    variant={useText ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setUseText(true)}
+                    data-testid="button-mode-text"
+                  >
+                    Text-Based
+                  </Button>
+                </div>
+
+                {useText ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="card-text">Paste Your Text</Label>
+                    <Textarea
+                      id="card-text"
+                      placeholder="Paste the text you want to create flashcards from..."
+                      value={cardText}
+                      onChange={(e) => setCardText(e.target.value)}
+                      className="min-h-[120px]"
+                      data-testid="input-card-text"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="topic">Topic or Subject</Label>
+                    <Input
+                      id="topic"
+                      placeholder="e.g., Spanish Vocabulary, Chemistry Formulas"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                      data-testid="input-topic"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -108,7 +150,7 @@ export default function Flashcards() {
               <Button
                 className="w-full"
                 onClick={handleCreate}
-                disabled={!topic.trim() || isCreating}
+                disabled={(useText ? !cardText.trim() : !topic.trim()) || isCreating}
                 data-testid="button-create"
               >
                 <BookMarked className="h-4 w-4 mr-2" />
