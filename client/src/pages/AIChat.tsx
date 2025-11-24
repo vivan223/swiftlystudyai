@@ -353,7 +353,7 @@ export default function AIChat() {
                   }`}
                   data-testid={`button-session-${session.id}`}
                 >
-                  <span className="text-sm truncate flex-1">{session.title}</span>
+                  <span className="text-sm truncate flex-1 whitespace-nowrap">{session.title}</span>
                   <button
                     onClick={(e) => deleteSession(session.id, e)}
                     className="p-1 hover:bg-destructive/20 rounded opacity-0 group-hover:opacity-100 transition-opacity"
