@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageSquare, HelpCircle, FileText, ArrowRight, Sparkles, Zap, Target, Brain, BookOpen } from "lucide-react";
 import { useState } from "react";
-import logoUrl from "@assets/IMG_6618-removebg-preview_1764006092042.png";
+import logoUrl from "@assets/IMG_6618-removebg-preview (1)_1764006671264.png";
 
 export default function Landing() {
   const [showAuth, setShowAuth] = useState(false);
